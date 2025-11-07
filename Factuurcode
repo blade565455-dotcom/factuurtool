@@ -1,0 +1,3191 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Factuur Tool</title>
+<style>
+  :root{--primary:#cfe0ff;--ink:#111827;--muted:#6b7280;--ring:#3b82f6;--ok:#10b981;--danger:#ef4444;--bg:#f7f8fa;--card:#ffffff;--radius:14px}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;line-height:1.4}
+  body{padding-bottom:36px;}
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid #e5e7eb;background:#fff;position:sticky;top:0;z-index:5}
+  .tab-btn{border:1px solid #e5e7eb;background:#fff;border-radius:999px;padding:8px 14px;font-weight:700;cursor:pointer}
+  .tab-btn.active{background:#111827;color:#fff;border-color:#111827}
+  .wrap{max-width:100%;margin:0;padding:12px}
+  .card{background:var(--card);border:1px solid #e5e5e5;border-radius:var(--radius);box-shadow:0 2px 10px rgba(0,0,0,.04);padding:12px;margin-bottom:12px}
+  .headerbar{background:var(--primary);padding:10px 12px;border-radius:12px;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .badge{font-size:.8rem;background:#111827;color:#fff;border-radius:999px;padding:6px 10px}
+  .row{display:grid;grid-template-columns:repeat(12,1fr);gap:10px}
+  .col-12{grid-column:span 12}.col-8{grid-column:span 8}.col-6{grid-column:span 6}.col-4{grid-column:span 4}.col-3{grid-column:span 3}.col-2{grid-column:span 2}
+  label{display:block;font-size:.85rem;color:var(--muted);margin-bottom:6px}
+  input,select,textarea,button{font:inherit}
+  input,select,textarea{width:100%;border:1px solid #d1d5db;border-radius:10px;padding:9px 11px;background:#fff}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:#3b82f6;box-shadow:0 0 0 3px #93c5fd66}
+  .btn{border:1px solid #e5e7eb;background:#fff;border-radius:12px;padding:9px 12px;font-weight:700;cursor:pointer}
+  .btn.primary{background:#111827;color:#fff;border-color:#111827}
+  .btn.success{background:var(--ok);color:#fff;border-color:var(--ok)}
+  .btn.danger{background:#ef4444;color:#fff;border-color:#ef4444}
+  .hint{color:var(--muted);font-size:.85rem}
+  .invoice{background:#fff;border:1px solid #e5e7eb;border-radius:16px;padding:16px}
+  .brandbar{background:#cfe0ff;padding:12px;border-radius:12px;margin-bottom:12px}
+  .modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.35);padding:16px;z-index:50}
+  .modal.show{display:flex}
+  .modal .panel{background:#fff;border-radius:16px;max-width:1200px;width:100%;max-height:90vh;overflow:auto;border:1px solid #e5e7eb;padding:16px}
+  #debug{position:fixed;right:12px;bottom:48px;background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:6px 8px;font-size:.8rem;box-shadow:0 2px8px rgba(0,0,0,.06)}
+  .table-wrap{width:100%;overflow:auto;border:1px solid #e5e7eb;border-radius:10px}
+  table{border-collapse:separate;border-spacing:0;width:max-content;min-width:100%}
+  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid #e5e7eb;white-space:nowrap;vertical-align:top}
+  thead th{position:sticky;top:0;background:#f9fafb;border-bottom:1px solid #e5e7eb;z-index:1}
+  tbody tr:hover{background:#fafafa}
+  td.desc, th.desc{white-space:normal;min-width:340px;max-width:600px}
+  .tools-top,.tools-bottom{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .pager{display:flex;gap:8px;align-items:center}
+  .pager .btn{padding:8px 10px}
+  .spacer{flex:1}
+  .scroll-fixed-bottom{position:fixed;left:12px;right:12px;bottom:8px;z-index:40;background:#fff;border:1px solid #e5e7eb;border-radius:10px;box-shadow:0 2px 8px rgba(0,0,0,.08);height:18px;overflow-x:auto;overflow-y:hidden}
+  .scroll-fixed-inner{height:1px;width:1px}
+  .editable{position:relative;min-height:32px;display:flex;align-items:center}
+  .editable:hover{background:#f0f4ff;border-radius:4px}
+  .editable-input{display:none;width:100%;border:1px solid #3b82f6;border-radius:6px;padding:4px 8px;font-size:0.85rem}
+  .editable-text{cursor:pointer;padding:4px 8px;width:100%}
+  .editable.editing .editable-text{display:none}
+  .editable.editing .editable-input{display:block}
+  .inline-save-btn{display:none;margin-left:4px;padding:4px 8px;font-size:0.75rem;background:#10b981;color:white;border:none;border-radius:4px;cursor:pointer}
+  .editable.editing .inline-save-btn{display:block}
+  .searchable-select{position:relative}
+  .searchable-select input{width:100%;margin-bottom:4px}
+  .searchable-select .options{position:absolute;top:100%;left:0;right:0;background:white;border:1px solid #d1d5db;border-radius:8px;max-height:200px;overflow-y:auto;z-index:10;display:none;box-shadow:0 4px 12px rgba(0,0,0,0.1)}
+  .searchable-select .options.show{display:block}
+  .searchable-select .option{padding:8px 12px;cursor:pointer;border-bottom:1px solid #f0f0f0}
+  .searchable-select .option:hover{background:#f0f4ff}
+  .searchable-select .option:last-child{border-bottom:none}
+  .status-icon{width:12px;height:12px;border-radius:50%;display:inline-block}
+  .status-green{background-color:#10b981}
+  .status-orange{background-color:#f59e0b}
+  .status-red{background-color:#ef4444}
+  
+  .pagination {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px;
+    background-color: #f9fafb;
+    border-radius: 8px;
+    margin: 12px 0;
+  }
+  
+  .pagination-top {
+    border-bottom: 1px solid #eaeaea;
+  }
+  
+  .pagination-bottom {
+    border-top: 1px solid #eaeaea;
+  }
+  
+  .pagination-controls {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+  }
+  
+  .pagination-info {
+    color: #6b7280;
+    font-size: 14px;
+    font-weight: 500;
+  }
+  
+  .items-per-page {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  
+  .items-label {
+    font-size: 14px;
+    color: #6b7280;
+    font-weight: 500;
+  }
+  
+  .items-selector {
+    display: flex;
+    border: 1px solid #d1d5db;
+    border-radius: 6px;
+    overflow: hidden;
+    background-color: white;
+  }
+  
+  .page-size {
+    padding: 8px 12px;
+    font-size: 14px;
+    background-color: white;
+    border: none;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    color: #4b5563;
+  }
+  
+  .page-size:hover {
+    background-color: #f3f4f6;
+  }
+  
+  .page-size.active {
+    background-color: #3b82f6;
+    color: white;
+    font-weight: 500;
+  }
+  
+  .nav-buttons {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+  }
+  
+  .nav-button {
+    padding: 8px 16px;
+    background-color: white;
+    border: 1px solid #d1d5db;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 500;
+    color: #4b5563;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  
+  .nav-button:hover:not(:disabled) {
+    background-color: #f9fafb;
+    border-color: #9ca3af;
+  }
+  
+  .nav-button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  
+  .nav-button.active {
+    background-color: #3b82f6;
+    color: white;
+    border-color: #3b82f6;
+  }
+  
+  .page-numbers {
+    display: flex;
+    gap: 4px;
+  }
+  
+  .page-number {
+    width: 36px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    color: #4b5563;
+  }
+  
+  .page-number:hover {
+    background-color: #f3f4f6;
+  }
+  
+  .page-number.active {
+    background-color: #3b82f6;
+    color: white;
+  }
+  
+  .page-ellipsis {
+    width: 36px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #9ca3af;
+  }
+
+  .invoice-preview {
+    background: white;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    padding: 24px;
+    margin-top: 16px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+    max-width: 800px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+  
+  .invoice-header {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 24px;
+    padding-bottom: 16px;
+    border-bottom: 2px solid #3b82f6;
+  }
+  
+  .company-info {
+    flex: 1;
+  }
+  
+  .client-info-header {
+    flex: 1;
+    margin-left: 40px;
+  }
+  
+  .company-logo {
+    max-width: 150px;
+    max-height: 80px;
+    margin-bottom: 12px;
+  }
+  
+  .invoice-details {
+    text-align: right;
+  }
+  
+  .invoice-title {
+    font-size: 28px;
+    font-weight: bold;
+    color: #111827;
+    margin: 0 0 16px 0;
+  }
+  
+  .invoice-meta {
+    font-size: 14px;
+    color: #6b7280;
+  }
+  
+  .invoice-meta strong {
+    color: #374151;
+  }
+  
+  .client-info-header h3 {
+    margin: 0 0 12px 0;
+    color: #374151;
+    font-size: 18px;
+  }
+  
+  .pay-button-top {
+    display: inline-block;
+    background: #10b981;
+    color: white;
+    padding: 12px 24px;
+    border-radius: 8px;
+    text-decoration: none;
+    font-weight: bold;
+    transition: background 0.2s;
+    margin-top: 8px;
+  }
+  
+  .pay-button-top:hover {
+    background: #059669;
+  }
+  
+  .invoice-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+  }
+  
+  .invoice-table th {
+    background: #f8fafc;
+    padding: 12px;
+    text-align: left;
+    border-bottom: 2px solid #e5e7eb;
+    font-weight: 600;
+    color: #374151;
+  }
+  
+  .invoice-table td {
+    padding: 12px;
+    border-bottom: 1px solid #f1f5f9;
+  }
+  
+  .invoice-table .editable {
+    min-height: 40px;
+  }
+  
+  .invoice-totals {
+    margin-top: 60px;
+    padding-top: 20px;
+    border-top: 2px solid #e5e7eb;
+    display: flex;
+    justify-content: space-between;
+  }
+  
+  .total-labels {
+    flex: 1;
+  }
+
+.total-amounts {
+  display: table-cell;
+  width: 29%;
+}
+
+.total-amounts .total-row span {
+  display: block;
+  text-align: right;
+  padding-right: 100px;
+}
+  
+  .total-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 0;
+    border-bottom: 1px solid #f1f5f9;
+  }
+  
+  .total-row.final {
+    font-weight: bold;
+    font-size: 1.1em;
+    border-bottom: 2px solid #374151;
+    margin-top: 8px;
+    padding-top: 12px;
+  }
+  
+  .bank-info {
+    margin-top: 20px;
+    padding: 16px;
+    background: #f0fdf4;
+    border: 1px solid #bbf7d0;
+    border-radius: 8px;
+  }
+  
+  .bank-info h4 {
+    margin: 0 0 12px 0;
+    color: #166534;
+  }
+  
+  .bank-details {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 8px 16px;
+    align-items: center;
+  }
+
+  .terms-section {
+    margin-top: 16px;
+    padding: 16px;
+    background: #fffbeb;
+    border: 1px solid #fcd34d;
+    border-radius: 8px;
+  }
+
+  .terms-section h4 {
+    margin: 0 0 12px 0;
+    color: #92400e;
+  }
+
+  .action-buttons {
+    display: flex;
+    justify-content: center;
+    gap: 15px;
+    margin-top: 30px;
+  }
+  
+  .pdf-button {
+    background: #e74c3c;
+    color: white;
+    border: none;
+    padding: 12px 30px;
+    font-size: 16px;
+    font-weight: 600;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.3s;
+    box-shadow: 0 4px 15px rgba(231, 76, 60, 0.3);
+  }
+  
+  .pdf-button:hover {
+    background: #c0392b;
+    transform: translateY(-2px);
+  }
+
+  .logo-upload-container {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  
+  .logo-preview {
+    max-width: 150px;
+    max-height: 80px;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    padding: 5px;
+  }
+
+  .pdf-name-display {
+    background: #f8fafc;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    padding: 12px;
+    margin-top: 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  
+  .pdf-name-text {
+    flex: 1;
+    font-family: monospace;
+    font-size: 14px;
+    color: #374151;
+    word-break: break-all;
+  }
+  
+  .copy-btn {
+    background: #3b82f6;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    padding: 8px 12px;
+    font-size: 12px;
+    cursor: pointer;
+    transition: background 0.2s;
+    white-space: nowrap;
+  }
+  
+  .copy-btn:hover {
+    background: #2563eb;
+  }
+  
+  .copy-btn.copied {
+    background: #10b981;
+  }
+
+  .email-section {
+    margin-top: 30px;
+    padding: 20px;
+    background: #f8fafc;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+  }
+
+  .email-section h3 {
+    margin: 0 0 16px 0;
+    color: #374151;
+    font-size: 18px;
+  }
+
+  .email-placeholders {
+    background: white;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 16px;
+    max-height: 300px;
+    overflow-y: auto;
+  }
+
+  .placeholder-item {
+    display: flex;
+    justify-content: space-between;
+    padding: 6px 0;
+    border-bottom: 1px solid #f1f5f9;
+    font-size: 0.85rem;
+  }
+
+  .placeholder-item:last-child {
+    border-bottom: none;
+  }
+
+  .placeholder-name {
+    font-weight: 500;
+    color: #374151;
+  }
+
+  .placeholder-value {
+    color: #6b7280;
+    font-family: monospace;
+    font-size: 0.8rem;
+  }
+
+  .email-fields {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+
+  .email-full-width {
+    grid-column: span 2;
+  }
+
+  .email-button {
+    background: #4285f4;
+    color: white;
+    border: none;
+    padding: 12px 30px;
+    font-size: 16px;
+    font-weight: 600;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.3s;
+    box-shadow: 0 4px 15px rgba(66, 133, 244, 0.3);
+  }
+
+  .email-button:hover {
+    background: #3367d6;
+    transform: translateY(-2px);
+  }
+
+  .incasso-overview {
+    background: white;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    padding: 24px;
+    margin-top: 16px;
+  }
+
+  .incasso-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    padding-bottom: 16px;
+    border-bottom: 2px solid #3b82f6;
+  }
+
+  .incasso-controls {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+  }
+
+  .incasso-date {
+    padding: 8px 12px;
+    border: 1px solid #d1d5db;
+    border-radius: 6px;
+    font-size: 14px;
+  }
+
+  .incasso-section {
+    margin-bottom: 30px;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    overflow: hidden;
+  }
+
+  .incasso-section-header {
+    background: #f8fafc;
+    padding: 12px 16px;
+    border-bottom: 1px solid #e5e7eb;
+    font-weight: 600;
+    color: #374151;
+  }
+
+  .incasso-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .incasso-table th,
+  .incasso-table td {
+    padding: 10px 12px;
+    border-bottom: 1px solid #f1f5f9;
+    text-align: left;
+  }
+
+  .incasso-table th {
+    background: #f9fafb;
+    font-weight: 600;
+    color: #374151;
+    border-bottom: 2px solid #e5e7eb;
+  }
+
+  .incasso-table tr:last-child td {
+    border-bottom: none;
+  }
+
+  .incasso-total {
+    background: #f0fdf4 !important;
+    font-weight: 600;
+    color: #166534;
+  }
+
+  .incasso-total td {
+    border-top: 2px solid #bbf7d0;
+  }
+
+  @media (max-width: 768px) {
+    .action-buttons {
+      flex-direction: column;
+      align-items: center;
+    }
+    
+    .pdf-button {
+      width: 100%;
+      max-width: 300px;
+    }
+    
+    .invoice-header {
+      flex-direction: column;
+    }
+    
+    .client-info-header {
+      margin-left: 0;
+      margin-top: 20px;
+    }
+    
+    .pay-button-top {
+      align-self: flex-start;
+      margin-top: 12px;
+    }
+    
+    .invoice-totals {
+      flex-direction: column;
+    }
+    
+.total-amounts {
+  display: block;
+  width: 100%;
+  text-align: right;
+  margin-top: 100px;
+}
+
+    .email-fields {
+      grid-template-columns: 1fr;
+    }
+    
+    .email-full-width {
+      grid-column: span 1;
+    }
+
+    .incasso-controls {
+      flex-direction: column;
+      align-items: stretch;
+    }
+    
+    .incasso-date {
+      width: 100%;
+    }
+  }
+
+  @media print {
+    .tabs, #debug, .tools-top, .tools-bottom, .scroll-fixed-bottom, 
+    .editable-input, .inline-save-btn, .searchable-select input,
+    .btn, .headerbar, .action-buttons, .pdf-name-display, .email-section,
+    .incasso-overview, .incasso-controls {
+      display: none !important;
+    }
+    
+    .wrap {
+      max-width: 100% !important;
+      padding: 0 !important;
+      margin: 0 !important;
+    }
+    
+    .card {
+      border: none !important;
+      box-shadow: none !important;
+      padding: 0 !important;
+      margin: 0 !important;
+    }
+    
+    .invoice-preview {
+      box-shadow: none !important;
+      border: 1px solid #000 !important;
+      margin: 0 !important;
+      padding: 20px !important;
+      max-width: 100% !important;
+    }
+    
+    .headerbar {
+      background: #f0f0f0 !important;
+      color: #000 !important;
+    }
+    
+    .badge {
+      background: #000 !important;
+      color: #fff !important;
+    }
+    
+    body {
+      background: white !important;
+      color: black !important;
+      font-size: 12pt !important;
+      line-height: 1.4 !important;
+      padding: 0 !important;
+      margin: 0 !important;
+    }
+    
+    .invoice-table {
+      width: 100% !important;
+      border: 1px solid #000 !important;
+    }
+    
+    .invoice-table th,
+    .invoice-table td {
+      border: 1px solid #000 !important;
+      padding: 8px !important;
+    }
+    
+    .invoice-header {
+      border-bottom: 2px solid #000 !important;
+    }
+    
+    .client-info-header {
+      background: #f9f9f9 !important;
+      border: 1px solid #000 !important;
+      padding: 12px !important;
+    }
+    
+    .bank-info {
+      background: #f0f0f0 !important;
+      border: 1px solid #000 !important;
+    }
+    
+    .terms-section {
+      background: #fff8e1 !important;
+      border: 1px solid #000 !important;
+    }
+    
+    * {
+      color: black !important;
+    }
+    
+    h1, h2, h3, h4, h5, h6 {
+      color: #000 !important;
+      margin-bottom: 12px !important;
+    }
+    
+    .invoice-title {
+      color: #000 !important;
+      font-size: 24pt !important;
+    }
+    
+    .total-row.final {
+      border-bottom: 2px solid #000 !important;
+    }
+    
+    .editable {
+      pointer-events: none !important;
+    }
+    
+    .editable:hover {
+      background: transparent !important;
+    }
+
+    .pay-button-top {
+      display: inline-block !important;
+      background: #10b981 !important;
+      color: white !important;
+      padding: 12px 24px !important;
+      border-radius: 8px !important;
+      text-decoration: none !important;
+      font-weight: bold !important;
+    }
+    
+    .company-logo {
+      max-width: 120px !important;
+      max-height: 60px !important;
+    }
+    
+    .invoice-totals {
+      display: flex !important;
+      justify-content: space-between !important;
+    }
+    
+.total-amounts {
+  display: table-cell !important;
+  width: 40% !important;
+  text-align: right !important;
+}
+
+  /* PDF export centering and sizing, no layout logic changes */
+  .pdf-export body { background: white }
+  .pdf-export .invoice-preview { width: 187mm; max-width: 187mm; padding: 10mm; border: none; margin: 0 auto; box-shadow: none }
+  .pdf-export * { -webkit-print-color-adjust: exact; print-color-adjust: exact; box-shadow: none !important }
+  .pdf-export body { font-size: 11pt; line-height: 1.35 }
+  .pdf-export .invoice-header{ padding-bottom: 8px }
+  .pdf-export .client-info-header, .pdf-export .bank-info, .pdf-export .terms-section { padding: 8mm }
+  .pdf-export .tabs, .pdf-export #debug { display: none !important }
+
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+</head>
+<body>
+  <div class="tabs">
+    <button type="button" class="tab-btn active" data-tab="pakket">Pakket</button>
+    <button type="button" class="tab-btn" data-tab="leerlingen">Leerlingen</button>
+    <button type="button" class="tab-btn" data-tab="incasso">Incasso Overzicht</button>
+    <button type="button" class="tab-btn" data-tab="instellingen">Bedrijf</button>
+  </div>
+
+  <div class="wrap">
+    <section id="pakket" class="tab card">
+      <div class="headerbar"><strong>Kies leerling, plak betaallink, prefix en nummer</strong><span class="badge">Preview</span></div>
+      <div class="row">
+        <div class="col-6">
+          <label>Leerling</label>
+          <div class="searchable-select">
+            <input type="text" id="studentSearch" placeholder="Typ om te zoeken..." style="display:none">
+            <select id="selStudent"></select>
+            <div class="options" id="studentOptions"></div>
+          </div>
+        </div>
+        <div class="col-6"><label>Betaallink</label><input id="paymentLink" placeholder="https://..."></div>
+        <div class="col-3"><label>Factuur prefix</label><input id="invoicePrefix" placeholder="PRX"></div>
+        <div class="col-3"><label>Factuurnummer</label><input id="invoiceNumber"></div>
+        <div class="col-3"><label>Factuurdatum</label><input id="invoiceDate" type="date"></div>
+        <div class="col-3"><label>Vervaldatum</label><input id="dueDate" type="date"></div>
+      </div>
+      
+      <!-- PDF naam display -->
+      <div class="pdf-name-display">
+        <div class="pdf-name-text" id="pdfNameDisplay">PDF naam wordt hier getoond...</div>
+        <button class="copy-btn" id="copyPdfName">Kopieer</button>
+      </div>
+      
+      <div style="margin-top:8px" class="tools-top">
+        <button type="button" class="btn primary" id="saveDraft">Opslaan</button>
+        <button type="button" class="btn" id="downloadPdfTop">PDF aanmaken...</button>
+        <button type="button" class="email-button" id="sendEmail">Stuur Email</button>
+      </div>
+
+      <!-- VERBETERDE FACTUUR PREVIEW -->
+      <div class="invoice-preview" id="invoicePreview">
+        <div class="invoice-header">
+          <div class="company-info">
+            <img id="pvCoLogo" class="company-logo" src="" alt="Bedrijfslogo" style="display:none">
+            <h2>
+              <div class="editable" data-field="companyName">
+                <span class="editable-text" id="pvCoName"></span>
+                <input type="text" class="editable-input" value="">
+                <button class="inline-save-btn">✓</button>
+              </div>
+            </h2>
+            <div>
+              <div class="editable" data-field="companyAddress" style="display:inline">
+                <span class="editable-text" id="pvCoAddress"></span>
+                <input type="text" class="editable-input" value="">
+                <button class="inline-save-btn">✓</button>
+              </div>, 
+              <div class="editable" data-field="companyCity" style="display:inline">
+                <span class="editable-text" id="pvCoCity"></span>
+                <input type="text" class="editable-input" value="">
+                <button class="inline-save-btn">✓</button>
+              </div>
+            </div>
+            <div>
+              <div class="editable" data-field="companyPhone" style="display:inline">
+                <span class="editable-text" id="pvCoPhone"></span>
+                <input type="text" class="editable-input" value="">
+                <button class="inline-save-btn">✓</button>
+              </div> • 
+              <div class="editable" data-field="companyEmail" style="display:inline">
+                <span class="editable-text" id="pvCoEmail"></span>
+                <input type="text" class="editable-input" value="">
+                <button class="inline-save-btn">✓</button>
+              </div>
+            </div>
+            <div>KVK: 
+              <div class="editable" data-field="companyKVK" style="display:inline">
+                <span class="editable-text" id="pvCoKVK"></span>
+                <input type="text" class="editable-input" value="">
+                <button class="inline-save-btn">✓</button>
+              </div> • BTW: 
+              <div class="editable" data-field="companyBTW" style="display:inline">
+                <span class="editable-text" id="pvCoBTW"></span>
+                <input type="text" class="editable-input" value="">
+                <button class="inline-save-btn">✓</button>
+              </div>
+            </div>
+          </div>
+          
+          <!-- CLIENT INFO VERPLAATST NAAR HIER - BOVEN DE BLAUWE LIJN -->
+          <div class="client-info-header">
+            <h3>
+              <div class="editable" data-field="clientInfoTitle">
+                <span class="editable-text">Factuur voor:</span>
+                <input type="text" class="editable-input" value="Factuur voor:">
+                <button class="inline-save-btn">✓</button>
+              </div>
+            </h3>
+            <div><strong id="pvFullName">Naam leerling</strong></div>
+            <div id="pvAddress">Adres</div>
+            <div><span id="pvCity">Plaats</span></div>
+            <div id="pvEmail">E-mail</div>
+            <!-- IBAN VERWIJDERD UIT DE PREVIEW -->
+          </div>
+
+          <div class="invoice-details">
+            <div class="editable" data-field="invoiceTitle">
+              <span class="editable-text invoice-title">FACTUUR</span>
+              <input type="text" class="editable-input" value="FACTUUR">
+              <button class="inline-save-btn">✓</button>
+            </div>
+            <div class="invoice-meta">
+              <div>Factuurnummer: <strong id="pvInvNr"></strong></div>
+              <div>Factuurdatum: <strong id="pvInvDate"></strong></div>
+              <div>Vervaldatum: <strong id="pvDue"></strong></div>
+              <div>Ordernummer: <strong id="pvOrderNr">Test Ordernummer</strong></div>
+              <div>
+                Aantal termijnen: 
+                <div class="editable" data-field="termsCount" style="display:inline">
+                  <strong class="editable-text" id="pvTermsCount">2</strong>
+                  <input type="number" class="editable-input" value="2" style="width: 60px;">
+                  <button class="inline-save-btn">✓</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- BETAAL KNOP ONDER DE BLAUWE LIJN -->
+        <div style="text-align: center; margin: 20px 0;">
+          <a id="payBtnTop" target="_blank" rel="noopener" class="pay-button-top">
+            <div class="editable" data-field="payButtonText" style="display:inline">
+              <span class="editable-text">Klik om online veilig te betalen.</span>
+              <input type="text" class="editable-input" value="Klik om online veilig te betalen.">
+              <button class="inline-save-btn">✓</button>
+            </div>
+          </a>
+        </div>
+
+        <!-- FACTUUR TABEL MET BEWERKBARE VELDEN - PRIJS EXCL BTW VERWIJDERD -->
+        <table class="invoice-table">
+          <thead>
+            <tr>
+              <th>
+                <div class="editable" data-field="orderHeader">
+                  <span class="editable-text">Order</span>
+                  <input type="text" class="editable-input" value="Order">
+                  <button class="inline-save-btn">✓</button>
+                </div>
+              </th>
+              <th>
+                <div class="editable" data-field="descriptionHeader">
+                  <span class="editable-text">Artikelomschrijving</span>
+                  <input type="text" class="editable-input" value="Artikelomschrijving">
+                  <button class="inline-save-btn">✓</button>
+                </div>
+              </th>
+              <th>
+                <div class="editable" data-field="lessonsHeader">
+                  <span class="editable-text">Rijlessen</span>
+                  <input type="text" class="editable-input" value="Rijlessen">
+                  <button class="inline-save-btn">✓</button>
+                </div>
+              </th>
+              <th>
+                <div class="editable" data-field="priceInclHeader">
+                  <span class="editable-text">Prijs incl BTW</span>
+                  <input type="text" class="editable-input" value="Prijs incl BTW">
+                  <button class="inline-save-btn">✓</button>
+                </div>
+              </th>
+              <th>
+                <div class="editable" data-field="vatHeader">
+                  <span class="editable-text">BTW</span>
+                  <input type="text" class="editable-input" value="BTW">
+                  <button class="inline-save-btn">✓</button>
+                </div>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>
+                <div class="editable" data-field="order">
+                  <span class="editable-text" id="invoiceOrder">Test Ordernummer</span>
+                  <input type="text" class="editable-input" value="Test Ordernummer">
+                  <button class="inline-save-btn">✓</button>
+                </div>
+              </td>
+              <td>
+                <div class="editable" data-field="description">
+                  <span class="editable-text" id="invoiceDescription">Persoonlijk pakket</span>
+                  <input type="text" class="editable-input" value="Persoonlijk pakket">
+                  <button class="inline-save-btn">✓</button>
+                </div>
+              </td>
+              <td>
+                <div class="editable" data-field="lessons">
+                  <span class="editable-text" id="invoiceLessons">25</span>
+                  <input type="number" class="editable-input" value="25">
+                  <button class="inline-save-btn">✓</button>
+                </div>
+              </td>
+              <td>
+                <div class="editable" data-field="priceIncl">
+                  <span class="editable-text" id="invoicePriceIncl">€ 1.762,00</span>
+                  <input type="text" class="editable-input" value="1762.00">
+                  <button class="inline-save-btn">✓</button>
+                </div>
+              </td>
+              <td>
+                <div class="editable" data-field="vat">
+                  <span class="editable-text" id="invoiceVat">21%</span>
+                  <input type="text" class="editable-input" value="21">
+                  <button class="inline-save-btn">✓</button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+
+        <!-- TOTALEN SECTIE MET BEDRAGEN ONDER PRIJS INCL BTW -->
+        <div class="invoice-totals">
+          <div class="total-labels">
+            <div class="total-row">
+              <span>
+                <div class="editable" data-field="totalExclLabel" style="display:inline">
+                  <span class="editable-text">Totaal excl. BTW</span>
+                  <input type="text" class="editable-input" value="Totaal excl. BTW">
+                  <button class="inline-save-btn">✓</button>
+                </div>
+              </span>
+            </div>
+            <div class="total-row">
+              <span>
+                <div class="editable" data-field="vatLabel" style="display:inline">
+                  <span class="editable-text">BTW (21%)</span>
+                  <input type="text" class="editable-input" value="BTW (21%)">
+                  <button class="inline-save-btn">✓</button>
+                </div>
+              </span>
+            </div>
+            <div class="total-row final">
+              <span>
+                <div class="editable" data-field="totalInclLabel" style="display:inline">
+                  <span class="editable-text">Totaal incl. BTW</span>
+                  <input type="text" class="editable-input" value="Totaal incl. BTW">
+                  <button class="inline-save-btn">✓</button>
+                </div>
+              </span>
+            </div>
+          </div>
+          <div class="total-amounts">
+            <div class="total-row">
+              <span id="totalExcl">€ 1.455,79</span>
+            </div>
+            <div class="total-row">
+              <span id="totalVat">€ 305,71</span>
+            </div>
+            <div class="total-row final">
+              <span id="totalIncl">€ 1.762,00</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="bank-info">
+          <h4>
+            <div class="editable" data-field="bankInfoTitle">
+              <span class="editable-text">Liever zelf overmaken?</span>
+              <input type="text" class="editable-input" value="Liever zelf overmaken?">
+              <button class="inline-save-btn">✓</button>
+            </div>
+          </h4>
+          <div class="bank-details">
+            <strong>
+              <div class="editable" data-field="bankAccountLabel" style="display:inline">
+                <span class="editable-text">Bankrekening:</span>
+                <input type="text" class="editable-input" value="Bankrekening:">
+                <button class="inline-save-btn">✓</button>
+              </div>
+            </strong>
+            <span>
+              <div class="editable" data-field="bankAccount">
+                <span class="editable-text" id="bankAccount">Test Iban </span>
+                <input type="text" class="editable-input" value="Test Iban">
+                <button class="inline-save-btn">✓</button>
+              </div>
+            </span>
+            <strong>
+              <div class="editable" data-field="paymentReferenceLabel" style="display:inline">
+                <span class="editable-text">Onder vermelding:</span>
+                <input type="text" class="editable-input" value="Onder vermelding:">
+                <button class="inline-save-btn">✓</button>
+              </div>
+            </strong>
+            <span>
+              <div class="editable" data-field="paymentReference">
+                <span class="editable-text" id="paymentReference">Factuurnummer + naam</span>
+                <input type="text" class="editable-input" value="Factuurnummer + naam">
+                <button class="inline-save-btn">✓</button>
+              </div>
+            </span>
+            <strong>
+              <div class="editable" data-field="bankTotalLabel" style="display:inline">
+                <span class="editable-text">Totaal pakket:</span>
+                <input type="text" class="editable-input" value="Totaal pakket:">
+                <button class="inline-save-btn">✓</button>
+              </div>
+            </strong>
+            <span id="bankTotal">€ 1.762,00</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- NIEUWE EMAIL SECTIE LOS VAN FACTUUR PREVIEW -->
+      <div class="email-section">
+        <h3>Email Verzending</h3>
+        
+        <div class="email-placeholders">
+          <h4>Beschikbare Placeholders:</h4>
+          <div class="placeholder-item">
+            <span class="placeholder-name">Factuurnummer</span>
+            <span class="placeholder-value">{factuurnummer}</span>
+          </div>
+          <div class="placeholder-item">
+            <span class="placeholder-name">Naam leerling</span>
+            <span class="placeholder-value">{naam}</span>
+          </div>
+          <div class="placeholder-item">
+            <span class="placeholder-name">Voornaam</span>
+            <span class="placeholder-value">{voornaam}</span>
+          </div>
+          <div class="placeholder-item">
+            <span class="placeholder-name">Achternaam</span>
+            <span class="placeholder-value">{achternaam}</span>
+          </div>
+          <div class="placeholder-item">
+            <span class="placeholder-name">Factuurdatum</span>
+            <span class="placeholder-value">{factuurdatum}</span>
+          </div>
+          <div class="placeholder-item">
+            <span class="placeholder-name">Vervaldatum</span>
+            <span class="placeholder-value">{vervaldatum}</span>
+          </div>
+          <div class="placeholder-item">
+            <span class="placeholder-name">Totaalbedrag</span>
+            <span class="placeholder-value">{totaalbedrag}</span>
+          </div>
+          <div class="placeholder-item">
+            <span class="placeholder-name">Ordernummer</span>
+            <span class="placeholder-value">{ordernummer}</span>
+          </div>
+          <div class="placeholder-item">
+            <span class="placeholder-name">Bedrijfsnaam</span>
+            <span class="placeholder-value">{bedrijfsnaam}</span>
+          </div>
+          <div class="placeholder-item">
+            <span class="placeholder-name">Bedrijfsadres</span>
+            <span class="placeholder-value">{bedrijfsadres}</span>
+          </div>
+          <div class="placeholder-item">
+            <span class="placeholder-name">Bedrijfsplaats</span>
+            <span class="placeholder-value">{bedrijfsplaats}</span>
+          </div>
+          <div class="placeholder-item">
+            <span class="placeholder-name">Bedrijfsemail</span>
+            <span class="placeholder-value">{bedrijfsemail}</span>
+          </div>
+          <div class="placeholder-item">
+            <span class="placeholder-name">Bedrijfstelefoon</span>
+            <span class="placeholder-value">{bedrijfstelefoon}</span>
+          </div>
+          <div class="placeholder-item">
+            <span class="placeholder-name">KVK nummer</span>
+            <span class="placeholder-value">{kvk}</span>
+          </div>
+          <div class="placeholder-item">
+            <span class="placeholder-name">BTW nummer</span>
+            <span class="placeholder-value">{btw}</span>
+          </div>
+          <div class="placeholder-item">
+            <span class="placeholder-name">Leerling email</span>
+            <span class="placeholder-value">{leerlingemail}</span>
+          </div>
+          <div class="placeholder-item">
+            <span class="placeholder-name">Leerling adres</span>
+            <span class="placeholder-value">{leerlingadres}</span>
+          </div>
+          <div class="placeholder-item">
+            <span class="placeholder-name">Leerling plaats</span>
+            <span class="placeholder-value">{leerlingplaats}</span>
+          </div>
+          <div class="placeholder-item">
+            <span class="placeholder-name">IBAN nummer</span>
+            <span class="placeholder-value">{iban}</span>
+          </div>
+          <div class="placeholder-item">
+            <span class="placeholder-name">Aantal termijnen</span>
+            <span class="placeholder-value">{termijnen}</span>
+          </div>
+          <div class="placeholder-item">
+            <span class="placeholder-name">Aantal rijlessen</span>
+            <span class="placeholder-value">{rijlessen}</span>
+          </div>
+          <div class="placeholder-item">
+            <span class="placeholder-name">Pakket omschrijving</span>
+            <span class="placeholder-value">{pakket}</span>
+          </div>
+          <div class="placeholder-item">
+            <span class="placeholder-name">Betaallink</span>
+            <span class="placeholder-value">{betaallink}</span>
+          </div>
+          <div class="placeholder-item">
+            <span class="placeholder-name">Bankrekening</span>
+            <span class="placeholder-value">{bankrekening}</span>
+          </div>
+          <div class="placeholder-item">
+            <span class="placeholder-name">Betalingsreferentie</span>
+            <span class="placeholder-value">{betalingsreferentie}</span>
+          </div>
+          <div class="placeholder-item">
+            <span class="placeholder-name">BTW percentage</span>
+            <span class="placeholder-value">{btwpercentage}</span>
+          </div>
+          <div class="placeholder-item">
+            <span class="placeholder-name">BTW bedrag</span>
+            <span class="placeholder-value">{btwbedrag}</span>
+          </div>
+          <div class="placeholder-item">
+            <span class="placeholder-name">Bedrag excl BTW</span>
+            <span class="placeholder-value">{bedragexclbtw}</span>
+          </div>
+        </div>
+
+        <div class="email-fields">
+          <div class="email-full-width">
+            <label>Onderwerp</label>
+            <input type="text" id="emailSubject" placeholder="Factuur {factuurnummer} - {bedrijfsnaam}" value="Factuur {factuurnummer} - {bedrijfsnaam}">
+          </div>
+          <div class="email-full-width">
+            <label>Email Bericht</label>
+            <textarea id="emailBody" rows="6" placeholder="Beste {naam},&#10;&#10;Hierbij ontvangt u de factuur {factuurnummer} met een totaalbedrag van {totaalbedrag}.&#10;De factuur is vervalt op {vervaldatum}.&#10;&#10;Met vriendelijke groet,&#10;{bedrijfsnaam}">Beste {naam},
+
+Hierbij ontvangt u de factuur {factuurnummer} met een totaalbedrag van {totaalbedrag}.
+De factuur vervalt op {vervaldatum}.
+
+Met vriendelijke groet,
+{bedrijfsnaam}</textarea>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- De rest van de code blijft exact hetzelfde -->
+    <section id="leerlingen" class="tab card" style="display:none">
+      <div class="headerbar"><strong>Leerlingen database</strong><span class="badge">Bulk import + Inline editing</span></div>
+
+      <!-- VERBETERDE PAGINATIE BOVEN -->
+      <div class="pagination pagination-top">
+        <div class="pagination-controls">
+          <div class="items-per-page">
+            <span class="items-label">Items per pagina:</span>
+            <div class="items-selector">
+              <button class="page-size active" data-size="10">10</button>
+              <button class="page-size" data-size="20">20</button>
+              <button class="page-size" data-size="50">50</button>
+            </div>
+          </div>
+        </div>
+        
+        <div class="pagination-controls">
+          <div class="pagination-info" id="pageInfoTop">pagina 1 van 1, totaal 0</div>
+          <div class="nav-buttons">
+            <button class="nav-button" id="prevTop">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M10 12L6 8L10 4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              Vorige
+            </button>
+            <div class="page-numbers" id="pageNumbersTop">
+              <!-- Paginanummers worden hier ingevoegd via JavaScript -->
+            </div>
+            <button class="nav-button" id="nextTop">
+              Volgende
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M6 12L10 8L6 4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="tools-top">
+        <input id="csvFile" type="file" accept=".csv,text/csv" />
+        <button type="button" class="btn success" id="importBtn">Importeren</button>
+        <button type="button" class="btn" id="exportBtn">Exporteer lijst</button>
+        <button type="button" class="btn primary" id="openAdd">Nieuwe leerling</button>
+        <button type="button" class="btn primary" id="refreshLeerlingen">Vernieuwen Overzicht</button>
+        <div class="spacer"></div>
+        <input id="searchInputTop" placeholder="Zoek..." />
+      </div>
+
+      <div class="table-wrap" id="tableWrap">
+        <table id="studentsTable">
+          <thead>
+            <tr>
+              <th>Status</th>
+              <th>Voornaam</th>
+              <th>Achternaam</th>
+              <th>Email</th>
+              <th>Straat</th>
+              <th>Huisnummer</th>
+              <th>Postcode</th>
+              <th>Woonplaats</th>
+              <th>Iban</th>
+              <th>Ordernummer</th>
+              <th class="desc">Omschrijving</th>
+              <th>Incassodag</th>
+              <th>Termijnen</th>
+              <th>Aantal rijlessen</th>
+              <th>Totaal incl BTW</th>
+              <th>Theorie pakket</th>
+              <th>Praktijkexamen</th>
+              <th>Spoed</th>
+              <th>Aanmaak datum</th>
+              <th>Termijn2</th>
+              <th>Termijn3</th>
+              <th>Termijn4</th>
+              <th>Termijn5</th>
+              <th>Opmerkingen</th>
+              <th>Datum Inschrijving</th>
+              <th>Acties</th>
+            </tr>
+          </thead>
+          <tbody id="studentsBody"></tbody>
+        </table>
+      </div>
+
+      <!-- VERBETERDE PAGINATIE ONDER -->
+      <div class="pagination pagination-bottom">
+        <div class="pagination-controls">
+          <div class="items-per-page">
+            <span class="items-label">Items per pagina:</span>
+            <div class="items-selector">
+              <button class="page-size active" data-size="10">10</button>
+              <button class="page-size" data-size="20">20</button>
+              <button class="page-size" data-size="50">50</button>
+            </div>
+          </div>
+        </div>
+        
+        <div class="pagination-controls">
+          <div class="pagination-info" id="pageInfo">pagina 1 van 1, totaal 0</div>
+          <div class="nav-buttons">
+            <button class="nav-button" id="prev">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M10 12L6 8L10 4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              Vorige
+            </button>
+            <div class="page-numbers" id="pageNumbers">
+              <!-- Paginanummers worden hier ingevoegd via JavaScript -->
+            </div>
+            <button class="nav-button" id="next">
+              Volgende
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M6 12L10 8L6 4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="tools-bottom">
+        <input id="searchInput" placeholder="Zoek op naam, email, ordernummer, woonplaats, omschrijving" />
+      </div>
+    </section>
+
+    <!-- NIEUWE INCASSO OVERZICHT TAB -->
+    <section id="incasso" class="tab card" style="display:none">
+      <div class="headerbar"><strong>Incasso Overzicht</strong><span class="badge">Automatische termijnberekening</span></div>
+      
+      <div class="incasso-overview">
+        <div class="incasso-header">
+          <h2>Incasso Overzicht</h2>
+          <div class="incasso-controls">
+            <label>Rapportmaand:</label>
+            <input type="month" id="incassoMonth" class="incasso-date">
+            <button type="button" class="btn primary" id="refreshIncasso">Vernieuwen Overzicht</button>
+          </div>
+        </div>
+
+        <!-- Dag 8 Incasso's -->
+        <div class="incasso-section">
+          <div class="incasso-section-header">Incasso's op de 8e van de maand</div>
+          <div class="table-wrap">
+            <table class="incasso-table" id="incassoTable8">
+              <thead>
+                <tr>
+                  <th>Naam</th>
+                  <th>Achternaam</th>
+                  <th>TermijnNr</th>
+                  <th>Bedrag</th>
+                  <th>Opmerkingen</th>
+                </tr>
+              </thead>
+              <tbody id="incassoBody8">
+                <tr>
+                  <td colspan="5" style="text-align: center; padding: 20px; color: #6b7280;">
+                    Geen incasso's gevonden voor dag 8
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Dag 15 Incasso's -->
+        <div class="incasso-section">
+          <div class="incasso-section-header">Incasso's op de 15e van de maand</div>
+          <div class="table-wrap">
+            <table class="incasso-table" id="incassoTable15">
+              <thead>
+                <tr>
+                  <th>Naam</th>
+                  <th>Achternaam</th>
+                  <th>TermijnNr</th>
+                  <th>Bedrag</th>
+                  <th>Opmerkingen</th>
+                </tr>
+              </thead>
+              <tbody id="incassoBody15">
+                <tr>
+                  <td colspan="5" style="text-align: center; padding: 20px; color: #6b7280;">
+                    Geen incasso's gevonden voor dag 15
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Dag 28 Incasso's -->
+        <div class="incasso-section">
+          <div class="incasso-section-header">Incasso's op de 28e van de maand</div>
+          <div class="table-wrap">
+            <table class="incasso-table" id="incassoTable28">
+              <thead>
+                <tr>
+                  <th>Naam</th>
+                  <th>Achternaam</th>
+                  <th>TermijnNr</th>
+                  <th>Bedrag</th>
+                  <th>Opmerkingen</th>
+                </tr>
+              </thead>
+              <tbody id="incassoBody28">
+                <tr>
+                  <td colspan="5" style="text-align: center; padding: 20px; color: #6b7280;">
+                    Geen incasso's gevonden voor dag 28
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="instellingen" class="tab card" style="display:none">
+      <div class="headerbar"><strong>Bedrijf</strong></div>
+      <div class="row">
+        <div class="col-6"><label>Bedrijfsnaam</label><input id="co_name"></div>
+        <div class="col-6"><label>E mail</label><input id="co_email"></div>
+        <div class="col-6"><label>Adres</label><input id="co_address"></div>
+        <div class="col-3"><label>Plaats</label><input id="co_city"></div>
+        <div class="col-3"><label>Telefoon</label><input id="co_phone"></div>
+        <div class="col-3"><label>KVK</label><input id="co_kvk"></div>
+        <div class="col-3"><label>BTW</label><input id="co_btw"></div>
+        <div class="col-6"><label>Bankrekening</label><input id="co_bank"></div>
+        <div class="col-6"><label>Banknaam</label><input id="co_bank_name"></div>
+        <div class="col-12">
+          <label>Bedrijfslogo</label>
+          <div class="logo-upload-container">
+            <input type="file" id="co_logo_file" accept="image/*">
+            <img id="co_logo_preview" class="logo-preview" src="" alt="Logo preview" style="display:none">
+          </div>
+          <p class="hint">Upload uw bedrijfslogo. Het logo wordt getoond in de factuur.</p>
+        </div>
+      </div>
+      <div style="margin-top:10px"><button type="button" class="btn primary" id="saveCo">Opslaan</button></div>
+    </section>
+  </div>
+
+  <div class="scroll-fixed-bottom" id="scrollFixed" aria-hidden="false">
+    <div class="scroll-fixed-inner" id="scrollFixedInner"></div>
+  </div>
+
+  <div class="modal" id="studentModal">
+    <div class="panel">
+      <div class="title">
+        <strong id="modalTitle">Leerling</strong>
+        <button type="button" class="btn" id="closeModal">Sluiten</button>
+      </div>
+      <div class="row">
+        <div class="col-3"><label>Voornaam</label><input id="m_first"></div>
+        <div class="col-3"><label>Achternaam</label><input id="m_last"></div>
+        <div class="col-3"><label>Email</label><input id="m_email" type="email"></div>
+        <div class="col-3"><label>Iban</label><input id="m_iban"></div>
+
+        <div class="col-4"><label>Straat</label><input id="m_street"></div>
+        <div class="col-2"><label>Huisnummer</label><input id="m_huisnr"></div>
+        <div class="col-3"><label>Postcode</label><input id="m_postcode"></div>
+        <div class="col-3"><label>Woonplaats</label><input id="m_city"></div>
+
+        <div class="col-3"><label>Ordernummer</label><input id="m_ordernr"></div>
+        <div class="col-9"><label>Omschrijving</label><input id="m_omschrijving"></div>
+
+        <div class="col-3"><label>Datum Inschrijving</label><input id="m_inschrijving" type="date"></div>
+        <div class="col-3"><label>Incassodag</label><input id="m_incasso" type="text" placeholder="bijv, 8e dag van de maand"></div>
+        <div class="col-3"><label>Termijnen</label><input id="m_termijnen"></div>
+        <div class="col-3"><label>Aantal rijlessen</label><input id="m_rijlessen" type="number" min="0" step="1"></div>
+        <div class="col-3"><label>Totaal bedrag incl BTW</label><input id="m_bedrag" type="number" min="0" step="0.01"></div>
+
+        <div class="col-3"><label>Voorwaarden accepteren</label><select id="m_accept"><option>Ja</option><option>Nee</option></select></div>
+        <div class="col-3"><label>Theorie pakket</label><select id="m_theorie"><option>Nee</option><option>Ja</option></select></div>
+        <div class="col-3"><label>Praktijkexamen</label><select id="m_praktijk"><option>Nee</option><option>Ja</option></select></div>
+        <div class="col-3"><label>Spoed</label><select id="m_spoed"><option>Nee</option><option>Ja</option></select></div>
+
+        <div class="col-3"><label>Aanmaak datum</label><input id="m_created" type="date"></div>
+        <div class="col-3"><label>Termijn2</label><input id="m_t2" type="date"></div>
+        <div class="col-3"><label>Termijn3</label><input id="m_t3" type="date"></div>
+        <div class="col-3"><label>Termijn4</label><input id="m_t4" type="date"></div>
+        <div class="col-3"><label>Termijn5</label><input id="m_t5" type="date"></div>
+
+        <div class="col-12"><label>Opmerkingen</label><input id="m_notes" /></div>
+      </div>
+      <div style="margin-top:10px">
+        <button type="button" class="btn success" id="saveStudent">Opslaan</button>
+      </div>
+      <p class="hint">Duplicaatcontrole op Email, of Voornaam, Achternaam and Ordernummer. Nieuwe records worden toegevoegd aan het einde, de eerste blijft op 1.</p>
+    </div>
+  </div>
+
+  <div id="debug">status, klaar</div>
+
+<script>
+(function(){
+  function dlog(msg){ var dbg=document.getElementById('debug'); if(dbg){ dbg.textContent = 'status, ' + msg } console.log(msg) }
+  window.addEventListener('error', function(e){ dlog('js fout, ' + e.message) });
+
+  function $(s){ return document.querySelector(s) }
+  function $all(s){ return Array.prototype.slice.call(document.querySelectorAll(s)) }
+  var LS = { get:function(k,f){ try{ var v=localStorage.getItem(k); return v?JSON.parse(v):f }catch(e){ return f } }, set:function(k,v){ localStorage.setItem(k, JSON.stringify(v)) } };
+
+  function todayISO(off){ if(off===void 0) off=0; var d=new Date(); d.setDate(d.getDate()+off); return d.toISOString().slice(0,10) }
+
+  // Format date to Dutch format DD-MM-YYYY
+  function formatDutchDate(dateString) {
+    if (!dateString) return '';
+    try {
+      // Als de datum een timestamp formaat heeft (bijv: "2025-10-27 12:01:42"), neem alleen het datum deel
+      if (dateString.includes(' ')) {
+        dateString = dateString.split(' ')[0];
+      }
+      
+      var date = new Date(dateString);
+      if (isNaN(date.getTime())) return dateString;
+      
+      var day = String(date.getDate()).padStart(2, '0');
+      var month = String(date.getMonth() + 1).padStart(2, '0');
+      var year = date.getFullYear();
+      
+      return day + '-' + month + '-' + year;
+    } catch (e) {
+      return dateString;
+    }
+  }
+
+  // Parse Dutch date format DD-MM-YYYY to Date object
+  function parseDutchDate(dateString) {
+    if (!dateString) return null;
+    
+    // Als de datum een timestamp formaat heeft, neem alleen het datum deel
+    if (dateString.includes(' ')) {
+      dateString = dateString.split(' ')[0];
+    }
+    
+    var parts = dateString.split('-');
+    if (parts.length === 3) {
+      return new Date(parts[2], parts[1] - 1, parts[0]);
+    }
+    return new Date(dateString);
+  }
+
+  var state = { page:1, size:20, q:'' };
+
+  // Factuur data
+  var invoiceData = LS.get('invoiceData', {
+    order: 'Test Ordernummer',
+    description: 'Persoonlijk pakket',
+    lessons: 25,
+    priceExcl: 1455.79,
+    priceIncl: 1762.00,
+    vat: 21,
+    termsCount: 2,
+    bankAccount: '',
+    paymentReference: 'Factuurnummer + naam',
+    // Nieuwe velden voor bewerkbare teksten
+    companyName: '',
+    companyAddress: '',
+    companyCity: '',
+    companyPhone: '',
+    companyEmail: '',
+    companyKVK: '',
+    companyBTW: '',
+    invoiceTitle: 'FACTUUR',
+    clientInfoTitle: 'Factuur voor:',
+    orderHeader: 'Order',
+    descriptionHeader: 'Artikelomschrijving',
+    lessonsHeader: 'Rijlessen',
+    priceExclHeader: 'Prijs excl BTW',
+    priceInclHeader: 'Prijs incl BTW',
+    vatHeader: 'BTW',
+    totalExclLabel: 'Totaal excl. BTW',
+    vatLabel: 'BTW (21%)',
+    totalInclLabel: 'Totaal incl. BTW',
+    payButtonText: 'Klik om online veilig te betalen.',
+    bankInfoTitle: 'Liever zelf overmaken?',
+    bankAccountLabel: 'Bankrekening:',
+    paymentReferenceLabel: 'Onder vermelding:',
+    bankTotalLabel: 'Totaal pakket:'
+  });
+
+  // PDF naam display functie
+function updatePdfNameDisplay() {
+  try {
+    var inv = ($('#pvInvNr').textContent || 'onbekend');
+    var d = LS.get('invoiceDraft', {});
+    var studs = LS.get('leerlingen', []);
+    var st = (d.studentIndex != null) ? studs[d.studentIndex] : null;
+    var full = ($('#pvFullName').textContent || '').trim();
+    var first = st ? (st.first || '') : (full.split(' ')[0] || '');
+    var last = st ? (st.last || '') : (full.split(' ').slice(1).join(' ') || '');
+    var order = ($('#pvOrderNr').textContent || '');
+    var pdfName = inv + ' (' + first + ' (' + last + ' (' + order;
+    
+    $('#pdfNameDisplay').textContent = pdfName;
+  } catch (e) {
+    $('#pdfNameDisplay').textContent = ($('#pvInvNr').textContent || 'onbekend');
+  }
+}
+
+  // Kopieer functie voor PDF naam
+  function initPdfNameCopy() {
+    var copyBtn = $('#copyPdfName');
+    if (copyBtn) {
+      copyBtn.addEventListener('click', function() {
+        var pdfName = $('#pdfNameDisplay').textContent;
+        navigator.clipboard.writeText(pdfName).then(function() {
+          var originalText = copyBtn.textContent;
+          copyBtn.textContent = 'Gekopieerd!';
+          copyBtn.classList.add('copied');
+          setTimeout(function() {
+            copyBtn.textContent = originalText;
+            copyBtn.classList.remove('copied');
+          }, 2000);
+        }).catch(function(err) {
+          console.error('Kopiëren mislukt: ', err);
+          alert('Kopiëren mislukt. Kopieer handmatig: ' + pdfName);
+        });
+      });
+    }
+  }
+
+  // PDF Download functionaliteit
+  function syncCompanyAndPayLink(){
+    try{
+      var co = LS.get('company', {});
+      if (co) {
+        // Update alle bedrijfsgegevens in preview
+        $('#pvCoName').textContent = co.name || '';
+        $('#pvCoAddress').textContent = co.address || '';
+        $('#pvCoCity').textContent = co.city || '';
+        $('#pvCoPhone').textContent = co.phone || '';
+        $('#pvCoEmail').textContent = co.email || '';
+        $('#pvCoKVK').textContent = co.kvk || '';
+        $('#pvCoBTW').textContent = co.btw || '';
+        
+        // bank account if present
+        if (co.bank) {
+          invoiceData.bankAccount = co.bank;
+          $('#bankAccount').textContent = co.bank;
+        }
+        
+        // logo if present
+        var logoEl = document.getElementById('pvCoLogo');
+        var logoPreview = document.getElementById('co_logo_preview');
+        if (co.logoData) {
+          logoEl.src = co.logoData;
+          logoEl.style.display = 'block';
+          if (logoPreview) {
+            logoPreview.src = co.logoData;
+            logoPreview.style.display = 'block';
+          }
+        } else {
+          logoEl.style.display = 'none';
+          if (logoPreview) logoPreview.style.display = 'none';
+        }
+      }
+      // pay button href from "Betaallink" field
+      var payTop = document.getElementById('payBtnTop');
+      var pl = document.getElementById('paymentLink');
+      if (payTop && pl) {
+        var href = (pl.value || '').trim();
+        if (href) {
+          payTop.setAttribute('href', href);
+        }
+      }
+    }catch(e){ console.warn('syncCompanyAndPayLink error', e) }
+  }
+
+  // NIEUWE FUNCTIE: Verhoog factuurnummer automatisch
+  function incrementInvoiceNumber() {
+    var currentNumber = $('#invoiceNumber').value;
+    if (currentNumber && !isNaN(currentNumber)) {
+      var newNumber = parseInt(currentNumber) + 1;
+      $('#invoiceNumber').value = newNumber;
+      
+      // Update draft
+      var d = LS.get('invoiceDraft', {});
+      d.invoiceNumber = newNumber.toString();
+      LS.set('invoiceDraft', d);
+      
+      // Update preview
+      buildPreview();
+      updatePdfNameDisplay();
+    }
+  }
+
+  function initPdfDownload() {
+    var downloadBtnTop = $('#downloadPdfTop');
+    
+    if (downloadBtnTop) {
+      downloadBtnTop.addEventListener('click', function() {
+        // Verhoog factuurnummer automatisch
+        incrementInvoiceNumber();
+        
+        var element = document.getElementById('invoicePreview');
+        var opt = {
+          margin: [6,6,6,6],
+          filename: (function(){ try{ var inv=($('#pvInvNr').textContent||'onbekend'); var d=LS.get('invoiceDraft',{}); var studs=LS.get('leerlingen',[]); var st=(d.studentIndex!=null)?studs[d.studentIndex]:null; var full=($('#pvFullName').textContent||'').trim(); var first=st?(st.first||''):(full.split(' ')[0]||''); var last=st?(st.last||''):(full.split(' ').slice(1).join(' ')||''); var order=($('#pvOrderNr').textContent||''); var total=($('#totalIncl').textContent||''); return 'Factuurnummer '+inv+' ('+first+' ('+last+' ('+order+' '+total+'.pdf'; }catch(e){ return 'Factuurnummer '+( $('#pvInvNr').textContent||'onbekend')+'.pdf' } })(),
+          image: { type: 'jpeg', quality: 0.98 },
+          html2canvas: { scale: 2, backgroundColor: '#ffffff', scrollX: 0, scrollY: 0 },
+          jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+        };
+        var originalText = this.innerHTML; this.innerHTML = 'PDF aanmaken...'; this.disabled = true;
+        syncCompanyAndPayLink();
+        document.documentElement.classList.add('pdf-export');
+        element.style.width = '187mm'; element.style.margin = '0 auto';
+        // one-page fit
+        (function(){
+          var MM_PER_PX = 25.4/96; var usable = 297 - 12; /* 6mm top + 6mm bottom */
+          var contentMm = element.scrollHeight * MM_PER_PX;
+          var scale = Math.min(1, usable / contentMm);
+          element.style.transformOrigin = 'top left';
+          if (scale < 1) element.style.transform = 'scale(' + scale + ')';
+        })();
+        html2pdf().set(opt).from(element).save().finally(() => {
+          this.innerHTML = originalText; this.disabled = false;
+          document.documentElement.classList.remove('pdf-export');
+          element.style.width=''; element.style.margin=''; element.style.transform=''; element.style.transformOrigin='';
+        });
+      });
+    }
+  }
+
+  // NIEUWE EMAIL FUNCTIE
+  function initEmailFunctionality() {
+    var sendEmailBtn = $('#sendEmail');
+    if (sendEmailBtn) {
+      sendEmailBtn.addEventListener('click', function() {
+        // Verhoog factuurnummer automatisch
+        incrementInvoiceNumber();
+        
+        // Eerst PDF downloaden (gebruik dezelfde logica als PDF aanmaken)
+        var element = document.getElementById('invoicePreview');
+        var opt = {
+          margin: [6,6,6,6],
+          filename: (function(){ try{ var inv=($('#pvInvNr').textContent||'onbekend'); var d=LS.get('invoiceDraft',{}); var studs=LS.get('leerlingen',[]); var st=(d.studentIndex!=null)?studs[d.studentIndex]:null; var full=($('#pvFullName').textContent||'').trim(); var first=st?(st.first||''):(full.split(' ')[0]||''); var last=st?(st.last||''):(full.split(' ').slice(1).join(' ')||''); var order=($('#pvOrderNr').textContent||''); var total=($('#totalIncl').textContent||''); return 'Factuurnummer '+inv+' ('+first+' ('+last+' ('+order+' '+total+'.pdf'; }catch(e){ return 'Factuurnummer '+( $('#pvInvNr').textContent||'onbekend')+'.pdf' } })(),
+          image: { type: 'jpeg', quality: 0.98 },
+          html2canvas: { scale: 2, backgroundColor: '#ffffff', scrollX: 0, scrollY: 0 },
+          jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+        };
+        
+        var originalText = this.innerHTML; this.innerHTML = 'PDF aanmaken...'; this.disabled = true;
+        syncCompanyAndPayLink();
+        document.documentElement.classList.add('pdf-export');
+        element.style.width = '187mm'; element.style.margin = '0 auto';
+        
+        // one-page fit
+        (function(){
+          var MM_PER_PX = 25.4/96; var usable = 297 - 12;
+          var contentMm = element.scrollHeight * MM_PER_PX;
+          var scale = Math.min(1, usable / contentMm);
+          element.style.transformOrigin = 'top left';
+          if (scale < 1) element.style.transform = 'scale(' + scale + ')';
+        })();
+        
+        // PDF downloaden en dan Gmail openen
+        html2pdf().set(opt).from(element).save().finally(() => {
+          this.innerHTML = originalText; this.disabled = false;
+          document.documentElement.classList.remove('pdf-export');
+          element.style.width=''; element.style.margin=''; element.style.transform=''; element.style.transformOrigin='';
+          
+          // Dan Gmail openen met vooringevulde gegevens
+          setTimeout(function() {
+            openGmailWithPrefilled();
+          }, 500);
+        });
+      });
+    }
+  }
+
+  function openGmailWithPrefilled() {
+    try {
+      // Haal de huidige factuurgegevens op
+      var subject = $('#emailSubject').value || 'Factuur {factuurnummer} - {bedrijfsnaam}';
+      var body = $('#emailBody').value || 'Beste {naam},\n\nHierbij ontvangt u de factuur {factuurnummer} met een totaalbedrag van {totaalbedrag}.\nDe factuur vervalt op {vervaldatum}.\n\nMet vriendelijke groet,\n{bedrijfsnaam}';
+      
+      // Haal de actuele waarden op
+      var factuurnummer = $('#pvInvNr').textContent || '';
+      var naam = $('#pvFullName').textContent || '';
+      var voornaam = naam.split(' ')[0] || '';
+      var achternaam = naam.split(' ').slice(1).join(' ') || '';
+      var factuurdatum = $('#pvInvDate').textContent || '';
+      var vervaldatum = $('#pvDue').textContent || '';
+      var totaalbedrag = $('#totalIncl').textContent || '';
+      var ordernummer = $('#pvOrderNr').textContent || '';
+      var bedrijfsnaam = $('#pvCoName').textContent || '';
+      var bedrijfsadres = $('#pvCoAddress').textContent || '';
+      var bedrijfsplaats = $('#pvCoCity').textContent || '';
+      var bedrijfsemail = $('#pvCoEmail').textContent || '';
+      var bedrijfstelefoon = $('#pvCoPhone').textContent || '';
+      var kvk = $('#pvCoKVK').textContent || '';
+      var btw = $('#pvCoBTW').textContent || '';
+      var leerlingemail = $('#pvEmail').textContent || '';
+      var leerlingadres = $('#pvAddress').textContent || '';
+      var leerlingplaats = $('#pvCity').textContent || '';
+      var iban = $('#pvIban').textContent || '';
+      var termijnen = $('#pvTermsCount').textContent || '';
+      var rijlessen = $('#invoiceLessons').textContent || '';
+      var pakket = $('#invoiceDescription').textContent || '';
+      var betaallink = $('#paymentLink').value || '';
+      var bankrekening = $('#bankAccount').textContent || '';
+      var betalingsreferentie = $('#paymentReference').textContent || '';
+      var btwpercentage = $('#invoiceVat').textContent || '';
+      var btwbedrag = $('#totalVat').textContent || '';
+      var bedragexclbtw = $('#totalExcl').textContent || '';
+      
+      // Vervang placeholders met echte waarden
+      subject = subject
+        .replace(/{factuurnummer}/g, factuurnummer)
+        .replace(/{naam}/g, naam)
+        .replace(/{voornaam}/g, voornaam)
+        .replace(/{achternaam}/g, achternaam)
+        .replace(/{factuurdatum}/g, factuurdatum)
+        .replace(/{vervaldatum}/g, vervaldatum)
+        .replace(/{totaalbedrag}/g, totaalbedrag)
+        .replace(/{ordernummer}/g, ordernummer)
+        .replace(/{bedrijfsnaam}/g, bedrijfsnaam)
+        .replace(/{bedrijfsadres}/g, bedrijfsadres)
+        .replace(/{bedrijfsplaats}/g, bedrijfsplaats)
+        .replace(/{bedrijfsemail}/g, bedrijfsemail)
+        .replace(/{bedrijfstelefoon}/g, bedrijfstelefoon)
+        .replace(/{kvk}/g, kvk)
+        .replace(/{btw}/g, btw)
+        .replace(/{leerlingemail}/g, leerlingemail)
+        .replace(/{leerlingadres}/g, leerlingadres)
+        .replace(/{leerlingplaats}/g, leerlingplaats)
+        .replace(/{iban}/g, iban)
+        .replace(/{termijnen}/g, termijnen)
+        .replace(/{rijlessen}/g, rijlessen)
+        .replace(/{pakket}/g, pakket)
+        .replace(/{betaallink}/g, betaallink)
+        .replace(/{bankrekening}/g, bankrekening)
+        .replace(/{betalingsreferentie}/g, betalingsreferentie)
+        .replace(/{btwpercentage}/g, btwpercentage)
+        .replace(/{btwbedrag}/g, btwbedrag)
+        .replace(/{bedragexclbtw}/g, bedragexclbtw);
+      
+      body = body
+        .replace(/{factuurnummer}/g, factuurnummer)
+        .replace(/{naam}/g, naam)
+        .replace(/{voornaam}/g, voornaam)
+        .replace(/{achternaam}/g, achternaam)
+        .replace(/{factuurdatum}/g, factuurdatum)
+        .replace(/{vervaldatum}/g, vervaldatum)
+        .replace(/{totaalbedrag}/g, totaalbedrag)
+        .replace(/{ordernummer}/g, ordernummer)
+        .replace(/{bedrijfsnaam}/g, bedrijfsnaam)
+        .replace(/{bedrijfsadres}/g, bedrijfsadres)
+        .replace(/{bedrijfsplaats}/g, bedrijfsplaats)
+        .replace(/{bedrijfsemail}/g, bedrijfsemail)
+        .replace(/{bedrijfstelefoon}/g, bedrijfstelefoon)
+        .replace(/{kvk}/g, kvk)
+        .replace(/{btw}/g, btw)
+        .replace(/{leerlingemail}/g, leerlingemail)
+        .replace(/{leerlingadres}/g, leerlingadres)
+        .replace(/{leerlingplaats}/g, leerlingplaats)
+        .replace(/{iban}/g, iban)
+        .replace(/{termijnen}/g, termijnen)
+        .replace(/{rijlessen}/g, rijlessen)
+        .replace(/{pakket}/g, pakket)
+        .replace(/{betaallink}/g, betaallink)
+        .replace(/{bankrekening}/g, bankrekening)
+        .replace(/{betalingsreferentie}/g, betalingsreferentie)
+        .replace(/{btwpercentage}/g, btwpercentage)
+        .replace(/{btwbedrag}/g, btwbedrag)
+        .replace(/{bedragexclbtw}/g, bedragexclbtw);
+      
+      // URL encode voor Gmail
+      var encodedSubject = encodeURIComponent(subject);
+      var encodedBody = encodeURIComponent(body);
+      var encodedTo = leerlingemail ? encodeURIComponent(leerlingemail) : '';
+      
+      // Bouw Gmail URL
+      var gmailUrl = 'https://mail.google.com/mail/?view=cm&fs=1';
+      if (encodedTo) gmailUrl += '&to=' + encodedTo;
+      if (encodedSubject) gmailUrl += '&su=' + encodedSubject;
+      if (encodedBody) gmailUrl += '&body=' + encodedBody;
+      
+      // Open Gmail in nieuw tabblad
+      window.open(gmailUrl, '_blank');
+      
+      dlog('Gmail geopend met vooringevulde gegevens');
+    } catch (e) {
+      console.error('Fout bij openen Gmail:', e);
+      alert('Er is een fout opgetreden bij het openen van Gmail. Controleer of alle velden correct zijn ingevuld.');
+    }
+  }
+
+  // INCASSO OVERZICHT FUNCTIES
+  function parseDay_1stNumber(s) {
+    s = String(s || '').trim();
+    var buf = '';
+    for (var i = 0; i < s.length; i++) {
+      var ch = s.charAt(i);
+      if (ch >= '0' && ch <= '9') {
+        buf += ch;
+        if (buf.length === 2) break;
+      } else if (buf.length > 0) {
+        break;
+      }
+    }
+    if (buf.length === 0) return null;
+    var dayNum = parseInt(buf, 10);
+    return (dayNum >= 1 && dayNum <= 31) ? dayNum : null;
+  }
+
+  function dateWithDay(baseDate, dayNum, monthsToAdd) {
+    var dt = new Date(baseDate);
+    dt.setMonth(dt.getMonth() + monthsToAdd);
+    var lastDay = new Date(dt.getFullYear(), dt.getMonth() + 1, 0).getDate();
+    var actualDay = Math.min(dayNum, lastDay);
+    return new Date(dt.getFullYear(), dt.getMonth(), actualDay);
+  }
+
+  function termDateFor(anchor, dayNum, termNr) {
+    return dateWithDay(anchor, dayNum, termNr - 1);
+  }
+
+  function sameMonthYear(d1, d2) {
+    return d1.getFullYear() === d2.getFullYear() && d1.getMonth() === d2.getMonth();
+  }
+
+  function refreshTermijnen() {
+    try {
+      var students = LS.get('leerlingen', []);
+      var updated = false;
+      
+      students.forEach(function(student) {
+        if (!student.incasso || !student.created) return;
+        
+        var dayNum = parseDay_1stNumber(student.incasso);
+        if (!dayNum || !(dayNum === 8 || dayNum === 15 || dayNum === 28)) return;
+        
+        var anchor = parseDutchDate(student.created);
+        if (!anchor || isNaN(anchor.getTime())) return;
+        
+        var terms = parseInt(student.termijnen) || 0;
+        if (terms < 2) return;
+        
+        // Calculate term dates
+        for (var termNr = 2; termNr <= Math.min(terms, 5); termNr++) {
+          var termDate = termDateFor(anchor, dayNum, termNr);
+          var termField = 't' + termNr;
+          var dutchDate = formatDutchDate(termDate.toISOString());
+          
+          // Only update if different
+          if (student[termField] !== dutchDate) {
+            student[termField] = dutchDate;
+            updated = true;
+          }
+        }
+      });
+      
+      if (updated) {
+        LS.set('leerlingen', students);
+        renderList();
+        dlog('Termijn data bijgewerkt');
+      }
+    } catch (e) {
+      console.error('Fout in refreshTermijnen:', e);
+    }
+  }
+
+  function refreshIncassoView() {
+    try {
+      var students = LS.get('leerlingen', []);
+      var reportMonth = $('#incassoMonth').value;
+      var reportDate = reportMonth ? new Date(reportMonth + '-01') : new Date();
+      var reportBase = new Date(reportDate.getFullYear(), reportDate.getMonth(), 1);
+      
+      var incasso8 = [];
+      var incasso15 = [];
+      var incasso28 = [];
+      
+      students.forEach(function(student) {
+        if (!student.incasso || !student.created) return;
+        
+        var dayNum = parseDay_1stNumber(student.incasso);
+        if (!dayNum || !(dayNum === 8 || dayNum === 15 || dayNum === 28)) return;
+        
+        var anchor = parseDutchDate(student.created);
+        if (!anchor || isNaN(anchor.getTime())) return;
+        
+        var terms = parseInt(student.termijnen) || 0;
+        if (terms < 2) return;
+        
+        var bedrag = 0;
+        if (student.bedrag && student.termijnen) {
+          bedrag = parseFloat(student.bedrag) / parseInt(student.termijnen);
+        }
+        
+        for (var termNr = 2; termNr <= Math.min(terms, 5); termNr++) {
+          var termDate = termDateFor(anchor, dayNum, termNr);
+          if (sameMonthYear(termDate, reportBase)) {
+            var incassoItem = {
+              voornaam: student.first || '',
+              achternaam: student.last || '',
+              termijnNr: termNr,
+              bedrag: bedrag,
+              opmerkingen: student.notes || '' // Gebruik alleen Opmerkingen veld (notes)
+            };
+            
+            switch(dayNum) {
+              case 8: incasso8.push(incassoItem); break;
+              case 15: incasso15.push(incassoItem); break;
+              case 28: incasso28.push(incassoItem); break;
+            }
+            break;
+          }
+        }
+      });
+      
+      // Render incasso tabellen
+      renderIncassoTable(incasso8, 'incassoBody8');
+      renderIncassoTable(incasso15, 'incassoBody15');
+      renderIncassoTable(incasso28, 'incassoBody28');
+      
+      dlog('Incasso overzicht vernieuwd');
+    } catch (e) {
+      console.error('Fout in refreshIncassoView:', e);
+      alert('Fout bij vernieuwen incasso overzicht: ' + e.message);
+    }
+  }
+
+  function renderIncassoTable(incassoData, tableBodyId) {
+    var tbody = document.getElementById(tableBodyId);
+    if (!tbody) return;
+    
+    if (incassoData.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; padding: 20px; color: #6b7280;">Geen incasso\'s gevonden</td></tr>';
+      return;
+    }
+    
+    var html = '';
+    var totaal = 0;
+    
+    incassoData.forEach(function(item) {
+      totaal += item.bedrag;
+      html += '<tr>' +
+        '<td>' + (item.voornaam || '') + '</td>' +
+        '<td>' + (item.achternaam || '') + '</td>' +
+        '<td>' + (item.termijnNr || '') + '</td>' +
+        '<td>' + (item.bedrag ? '€ ' + item.bedrag.toFixed(2) : '') + '</td>' +
+        '<td>' + (item.opmerkingen || '') + '</td>' +
+      '</tr>';
+    });
+    
+    // Totaalrij
+    html += '<tr class="incasso-total">' +
+      '<td colspan="3"><strong>Totaal</strong></td>' +
+      '<td><strong>€ ' + totaal.toFixed(2) + '</strong></td>' +
+      '<td></td>' +
+    '</tr>';
+    
+    tbody.innerHTML = html;
+  }
+
+  function initIncassoOverview() {
+    var refreshBtn = $('#refreshIncasso');
+    if (refreshBtn) {
+      refreshBtn.addEventListener('click', function() {
+        var originalText = this.innerHTML;
+        this.innerHTML = 'Bezig...';
+        this.disabled = true;
+        
+        setTimeout(function() {
+          refreshTermijnen();
+          refreshIncassoView();
+          refreshBtn.innerHTML = originalText;
+          refreshBtn.disabled = false;
+          dlog('Incasso overzicht vernieuwd met succes');
+        }, 500);
+      });
+    }
+    
+    // Stel standaard maand in op huidige maand
+    var today = new Date();
+    var currentMonth = today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0');
+    $('#incassoMonth').value = currentMonth;
+    
+    // Laad initieel overzicht
+    refreshTermijnen();
+    refreshIncassoView();
+  }
+
+  // NIEUWE FUNCTIE: Vernieuw leerlingen overzicht
+  function refreshLeerlingenOverzicht() {
+    var refreshBtn = $('#refreshLeerlingen');
+    if (refreshBtn) {
+      refreshBtn.addEventListener('click', function() {
+        var originalText = this.innerHTML;
+        this.innerHTML = 'Bezig...';
+        this.disabled = true;
+        
+        setTimeout(function() {
+          refreshTermijnen();
+          renderList();
+          refreshBtn.innerHTML = originalText;
+          refreshBtn.disabled = false;
+          dlog('Leerlingen overzicht vernieuwd met succes');
+        }, 500);
+      });
+    }
+  }
+
+  function bindTabs(){
+    $all('.tab-btn').forEach(function(b){
+      b.addEventListener('click', function(){
+        $all('.tab-btn').forEach(function(x){ x.classList.remove('active') }); b.classList.add('active');
+        $all('.tab').forEach(function(s){ s.style.display='none' });
+        var target = document.getElementById(b.getAttribute('data-tab')); if(target) target.style.display='block';
+        if(b.getAttribute('data-tab')==='pakket'){ fillStudentsSelect(); buildPreview(); initStudentSearch(); initInvoiceEditing(); initPdfDownload(); updatePdfNameDisplay(); initEmailFunctionality(); } 
+        else if(b.getAttribute('data-tab')==='leerlingen'){ renderList(); syncFixedScroller() }
+        else if(b.getAttribute('data-tab')==='incasso'){ initIncassoOverview(); }
+      });
+    });
+  }
+
+  function loadCo(){ 
+    var c=LS.get('company',{});
+    var map = {
+      co_name:'name',
+      co_email:'email',
+      co_address:'address',
+      co_city:'city',
+      co_phone:'phone',
+      co_kvk:'kvk',
+      co_btw:'btw',
+      co_bank:'bank',
+      co_bank_name:'bank_name'
+    };
+    for(var id in map){ 
+      var el=$( '#'+id ); 
+      if(el){ 
+        el.value = c[map[id]] || '' 
+      } 
+    }
+    // Load logo preview
+    var logoPreview = document.getElementById('co_logo_preview');
+    if (c.logoData && logoPreview) {
+      logoPreview.src = c.logoData;
+      logoPreview.style.display = 'block';
+    }
+  }
+  
+  function saveCo(){ 
+    var c = { 
+      name:$('#co_name').value, 
+      email:$('#co_email').value, 
+      address:$('#co_address').value, 
+      city:$('#co_city').value, 
+      phone:$('#co_phone').value, 
+      kvk:$('#co_kvk').value, 
+      btw:$('#co_btw').value,
+      bank:$('#co_bank').value,
+      bank_name:$('#co_bank_name').value,
+      logoData: LS.get('company', {}).logoData || '' // Keep existing logo data
+    }; 
+    LS.set('company', c); 
+    alert('Opgeslagen'); 
+    // Update preview direct na opslaan
+    setTimeout(function() {
+      buildPreview();
+    }, 100);
+  }
+
+  // Logo upload functionality
+  function initLogoUpload() {
+    var logoFileInput = document.getElementById('co_logo_file');
+    if (logoFileInput) {
+      logoFileInput.addEventListener('change', function(e) {
+        var file = e.target.files[0];
+        if (file) {
+          var reader = new FileReader();
+          reader.onload = function(e) {
+            var logoData = e.target.result;
+            // Save to company data
+            var c = LS.get('company', {});
+            c.logoData = logoData;
+            LS.set('company', c);
+            
+            // Update preview
+            var logoPreview = document.getElementById('co_logo_preview');
+            if (logoPreview) {
+              logoPreview.src = logoData;
+              logoPreview.style.display = 'block';
+            }
+            
+            // Update invoice preview
+            buildPreview();
+          };
+          reader.readAsDataURL(file);
+        }
+      });
+    }
+  }
+
+  // Nieuwe zoekfunctie voor leerlingen dropdown
+  function initStudentSearch() {
+    var searchInput = $('#studentSearch');
+    var select = $('#selStudent');
+    var options = $('#studentOptions');
+    
+    if (!searchInput || !select || !options) return;
+    
+    // Toon zoekveld en verberg normale select
+    searchInput.style.display = 'block';
+    select.style.display = 'none';
+    
+    // Vul de zoekopties
+    function populateOptions() {
+      var data = LS.get('leerlingen', []);
+      options.innerHTML = '';
+      
+      data.forEach(function(student, index) {
+        var option = document.createElement('div');
+        option.className = 'option';
+        option.textContent = (student.first || '') + ' ' + (student.last || '');
+        option.setAttribute('data-value', index);
+        option.addEventListener('click', function() {
+          select.value = index;
+          changeSel();
+          searchInput.value = option.textContent;
+          options.classList.remove('show');
+        });
+        options.appendChild(option);
+      });
+    }
+    
+    // Zoekfunctionaliteit
+    searchInput.addEventListener('input', function() {
+      var searchTerm = this.value.toLowerCase();
+      var allOptions = options.querySelectorAll('.option');
+      
+      allOptions.forEach(function(option) {
+        var text = option.textContent.toLowerCase();
+        if (text.includes(searchTerm)) {
+          option.style.display = 'block';
+        } else {
+          option.style.display = 'none';
+        }
+      });
+      
+      options.classList.add('show');
+    });
+    
+    // Toon alle opties bij focus
+    searchInput.addEventListener('focus', function() {
+      populateOptions();
+      options.classList.add('show');
+    });
+    
+    // Verberg opties bij klik buiten
+    document.addEventListener('click', function(e) {
+      if (!e.target.closest('.searchable-select')) {
+        options.classList.remove('show');
+      }
+    });
+    
+    // Vul initieel de zoekopties
+    populateOptions();
+  }
+
+  function fillStudentsSelect(){
+    var data=LS.get('leerlingen',[]); var s=$('#selStudent'); if(!s) return;
+    var html = '<option value="">Kies leerling</option>';
+    for(var i=0;i<data.length;i++){ var st=data[i]; html += '<option value="'+i+'">'+(st.first||'')+' '+(st.last||'')+'</option>' }
+    s.innerHTML = html;
+    var d=LS.get('invoiceDraft',{}); if(d.studentIndex!=null && data[d.studentIndex]) s.value=String(d.studentIndex)
+  }
+  function changeSel(){ 
+    var d=LS.get('invoiceDraft',{}); 
+    var sel=$('#selStudent'); 
+    d.studentIndex= sel && sel.value? Number(sel.value) : null; 
+    LS.set('invoiceDraft',d); 
+    buildPreview(); 
+    updateInvoiceFromStudent();
+    updatePdfNameDisplay();
+    dlog('leerling gekozen') 
+  }
+
+  function loadDraft(){ var d=LS.get('invoiceDraft',{}); $('#paymentLink').value=d.paymentLink||''; $('#invoicePrefix').value=d.invoicePrefix||'PRX'; $('#invoiceNumber').value=d.invoiceNumber||''; $('#invoiceDate').value=d.invoiceDate||todayISO(); $('#dueDate').value=d.dueDate||todayISO(14) }
+  function saveDraft(){ var sel=$('#selStudent'); var idx = sel && sel.value ? Number(sel.value) : null; LS.set('invoiceDraft',{studentIndex: idx, paymentLink:$('#paymentLink').value.trim(), invoicePrefix:$('#invoicePrefix').value.trim(), invoiceNumber:$('#invoiceNumber').value.trim(), invoiceDate:$('#invoiceDate').value, dueDate:$('#dueDate').value}); alert('Concept opgeslagen'); dlog('concept opgeslagen') }
+
+  function money(n){ return new Intl.NumberFormat('nl-NL',{style:'currency',currency:'EUR'}).format(Number(n||0)) }
+
+  // Update factuurgegevens vanuit geselecteerde leerling
+  function updateInvoiceFromStudent() {
+    var d = LS.get('invoiceDraft', {});
+    var studs = LS.get('leerlingen', []);
+    var st = d.studentIndex != null ? studs[d.studentIndex] : null;
+    
+    if (st) {
+      // Update ordernummer
+      if (st.ordernr) {
+        invoiceData.order = st.ordernr;
+        $('#invoiceOrder').textContent = st.ordernr;
+      }
+      
+      // Update aantal rijlessen
+      if (st.rijlessen) {
+        invoiceData.lessons = parseInt(st.rijlessen) || 25;
+        $('#invoiceLessons').textContent = invoiceData.lessons;
+      }
+      
+      // Update prijs incl BTW - gebruik het volledige bedrag zonder te delen door termijnen
+      if (st.bedrag) {
+        var priceIncl = parseFloat(st.bedrag) || 1762.00;
+        invoiceData.priceIncl = priceIncl;
+        $('#invoicePriceIncl').textContent = money(priceIncl);
+        
+        // Bereken prijs excl BTW (21% BTW)
+        var priceExcl = priceIncl / 1.21;
+        invoiceData.priceExcl = priceExcl;
+      }
+      
+      // Update termijnen
+      if (st.termijnen) {
+        var termsCount = parseInt(st.termijnen) || 2;
+        invoiceData.termsCount = termsCount;
+        $('#pvTermsCount').textContent = termsCount;
+      }
+      
+      // Update betalingsreferentie
+      if (st.first && st.last && st.ordernr) {
+        var reference = 'Factuurnummer + ' + st.first + ' ' + st.last;
+        invoiceData.paymentReference = reference;
+        $('#paymentReference').textContent = reference;
+      }
+      
+      // Sla de bijgewerkte factuurdata op
+      LS.set('invoiceData', invoiceData);
+      updateInvoiceDisplay();
+      updatePdfNameDisplay();
+    }
+  }
+
+  function buildPreview(){ 
+    var co=LS.get('company',{});
+    // bedrijfsgegevens direct uit Bedrijf tab - ALTIJD syncen
+    $('#pvCoName').textContent = co.name || '';
+    $('#pvCoAddress').textContent = co.address || '';
+    $('#pvCoCity').textContent = co.city || '';
+    $('#pvCoPhone').textContent = co.phone || '';
+    $('#pvCoEmail').textContent = co.email || '';
+    $('#pvCoKVK').textContent = co.kvk || '';
+    $('#pvCoBTW').textContent = co.btw || '';
+
+    // Bankrekening uit bedrijfsinstellingen gebruiken
+    if (co.bank) {
+      invoiceData.bankAccount = co.bank;
+      $('#bankAccount').textContent = co.bank;
+    }
+
+    // Logo uit bedrijfsinstellingen gebruiken
+    var logoEl = document.getElementById('pvCoLogo');
+    if (co.logoData) {
+      logoEl.src = co.logoData;
+      logoEl.style.display = 'block';
+    } else {
+      logoEl.style.display = 'none';
+    }
+
+    var d=LS.get('invoiceDraft',{}); var studs=LS.get('leerlingen',[]); var st=d.studentIndex!=null?studs[d.studentIndex]:null;
+    $('#pvFullName').textContent=st? (st.first||'')+' '+(st.last||'') : 'Geen leerling geselecteerd';
+    var addr = st ? String(st.street||'')+' '+String(st.huisnr||'') : '';
+    var place = st ? String(st.postcode||'')+' '+String(st.city||'') : '';
+    $('#pvAddress').textContent=addr.trim();
+    $('#pvCity').textContent=place.trim();
+    $('#pvEmail').textContent=st? (st.email||'') : '';
+    // IBAN VERWIJDERD UIT PREVIEW
+
+    var fullNr= String(d.invoicePrefix||'') + String(d.invoiceNumber||'');
+    $('#pvInvNr').textContent=fullNr;
+    $('#pvInvDate').textContent=d.invoiceDate||'';
+    $('#pvOrderNr').textContent=st? (st.ordernr||'') : 'Test Ordernummer';
+    $('#pvDue').textContent=d.dueDate||'';
+    $('#pvTermsCount').textContent = invoiceData.termsCount || 2;
+    $('#payBtnTop').href = (LS.get('invoiceDraft',{}).paymentLink||'#');
+    
+    // Update alle bewerkbare teksten
+    updateAllEditableTexts();
+    
+    // Update factuurgegevens
+    updateInvoiceDisplay();
+    
+    // Update PDF naam display
+    updatePdfNameDisplay();
+  }
+
+  // Update alle bewerkbare teksten in de preview
+  function updateAllEditableTexts() {
+    // Bedrijfsgegevens
+    $('[data-field="companyName"] .editable-text').textContent = invoiceData.companyName;
+    $('[data-field="companyAddress"] .editable-text').textContent = invoiceData.companyAddress;
+    $('[data-field="companyCity"] .editable-text').textContent = invoiceData.companyCity;
+    $('[data-field="companyPhone"] .editable-text').textContent = invoiceData.companyPhone;
+    $('[data-field="companyEmail"] .editable-text').textContent = invoiceData.companyEmail;
+    $('[data-field="companyKVK"] .editable-text').textContent = invoiceData.companyKVK;
+    $('[data-field="companyBTW"] .editable-text').textContent = invoiceData.companyBTW;
+    
+    // Factuur titel en metadata
+    $('[data-field="invoiceTitle"] .editable-text').textContent = invoiceData.invoiceTitle;
+    $('[data-field="clientInfoTitle"] .editable-text').textContent = invoiceData.clientInfoTitle;
+    
+    // Tabel headers
+    $('[data-field="orderHeader"] .editable-text').textContent = invoiceData.orderHeader;
+    $('[data-field="descriptionHeader"] .editable-text').textContent = invoiceData.descriptionHeader;
+    $('[data-field="lessonsHeader"] .editable-text').textContent = invoiceData.lessonsHeader;
+    $('[data-field="priceInclHeader"] .editable-text').textContent = invoiceData.priceInclHeader;
+    $('[data-field="vatHeader"] .editable-text').textContent = invoiceData.vatHeader;
+    
+    // Totalen labels
+    $('[data-field="totalExclLabel"] .editable-text').textContent = invoiceData.totalExclLabel;
+    $('[data-field="vatLabel"] .editable-text').textContent = invoiceData.vatLabel;
+    $('[data-field="totalInclLabel"] .editable-text').textContent = invoiceData.totalInclLabel;
+    
+    // Betaal informatie
+    $('[data-field="payButtonText"] .editable-text').textContent = invoiceData.payButtonText;
+    $('[data-field="bankInfoTitle"] .editable-text').textContent = invoiceData.bankInfoTitle;
+    $('[data-field="bankAccountLabel"] .editable-text').textContent = invoiceData.bankAccountLabel;
+    $('[data-field="paymentReferenceLabel"] .editable-text').textContent = invoiceData.paymentReferenceLabel;
+    $('[data-field="bankTotalLabel"] .editable-text').textContent = invoiceData.bankTotalLabel;
+  }
+
+  // Update factuur display met opgeslagen data - AANGEPAST ZONDER PRIJS EXCL BTW KOLOM
+  function updateInvoiceDisplay() {
+    $('#invoiceOrder').textContent = invoiceData.order;
+    $('#invoiceDescription').textContent = invoiceData.description;
+    $('#invoiceLessons').textContent = invoiceData.lessons;
+    
+    // Bereken termijnbedragen
+    var termsCount = parseInt(invoiceData.termsCount) || 2;
+    var priceInclPerTerm = termsCount > 1 ? invoiceData.priceIncl / termsCount : invoiceData.priceIncl;
+    var priceExclPerTerm = termsCount > 1 ? invoiceData.priceExcl / termsCount : invoiceData.priceExcl;
+    
+    // Toon prijzen - alleen bedrag zonder "per termijn"
+    $('#invoicePriceIncl').textContent = money(priceInclPerTerm);
+    
+    $('#invoiceVat').textContent = invoiceData.vat + '%';
+    $('#pvTermsCount').textContent = invoiceData.termsCount;
+    $('#bankAccount').textContent = invoiceData.bankAccount;
+    $('#paymentReference').textContent = invoiceData.paymentReference;
+    
+    // Bereken totalen - alleen bedrag zonder "per termijn"
+    var totalInclPerTerm = termsCount > 1 ? invoiceData.priceIncl / termsCount : invoiceData.priceIncl;
+    var totalExclPerTerm = termsCount > 1 ? invoiceData.priceExcl / termsCount : invoiceData.priceExcl;
+    var vatAmountPerTerm = totalInclPerTerm - totalExclPerTerm;
+    
+    $('#totalExcl').textContent = money(totalExclPerTerm);
+    $('#totalVat').textContent = money(vatAmountPerTerm);
+    $('#totalIncl').textContent = money(totalInclPerTerm);
+    
+    // Totaal pakket - ORIGINELE LOGICA: volledig bedrag zonder te delen door termijnen
+    $('#bankTotal').textContent = money(invoiceData.priceIncl);
+    
+    // Update PDF naam display
+    updatePdfNameDisplay();
+  }
+
+  // Inline editing voor factuurvelden - AANGEPAST ZONDER PRIJS EXCL BTW KOLOM
+  function initInvoiceEditing() {
+    var invoiceEditable = $all('.invoice-preview .editable');
+    
+    invoiceEditable.forEach(function(editable) {
+      editable.addEventListener('click', function(e) {
+        if (e.target.classList.contains('editable-text')) {
+          startInvoiceEditing(e.target);
+        }
+      });
+    });
+    
+    // Save buttons voor factuur
+    var invoiceSaveButtons = $all('.invoice-preview .inline-save-btn');
+    invoiceSaveButtons.forEach(function(button) {
+      button.addEventListener('click', function() {
+        saveInvoiceEdit(this);
+      });
+    });
+    
+    // Enter key support
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Enter' && e.target.classList.contains('editable-input') && e.target.closest('.invoice-preview')) {
+        saveInvoiceEdit(e.target.closest('.editable').querySelector('.inline-save-btn'));
+      }
+      if (e.key === 'Escape' && e.target.classList.contains('editable-input') && e.target.closest('.invoice-preview')) {
+        cancelInvoiceEditing(e.target.closest('.editable'));
+      }
+    });
+  }
+  
+  function startInvoiceEditing(element) {
+    var editable = element.closest('.editable');
+    if (!editable) return;
+    
+    var input = editable.querySelector('.editable-input');
+    var text = editable.querySelector('.editable-text');
+    
+    if (input && text) {
+      // Zet de juiste waarde in het input veld
+      var fieldName = editable.getAttribute('data-field');
+      
+      if (fieldName === 'priceIncl') {
+        // Haal alleen het getal uit de geldweergave
+        var value = text.textContent.replace(/[^\d,]/g, '').replace(',', '.');
+        input.value = parseFloat(value) || 0;
+      } else if (fieldName === 'termsCount' || fieldName === 'lessons' || fieldName === 'vat') {
+        input.value = invoiceData[fieldName] || '';
+      } else if (fieldName === 'bankAccount' || fieldName === 'paymentReference') {
+        input.value = invoiceData[fieldName] || '';
+      } else {
+        // Voor tekstvelden, gebruik de opgeslagen waarde
+        input.value = invoiceData[fieldName] || text.textContent;
+      }
+      
+      editable.classList.add('editing');
+      input.focus();
+      input.select();
+    }
+  }
+  
+  function saveInvoiceEdit(saveButton) {
+    var editable = saveButton.closest('.editable');
+    if (!editable) return;
+    
+    var input = editable.querySelector('.editable-input');
+    var text = editable.querySelector('.editable-text');
+    var fieldName = editable.getAttribute('data-field');
+    
+    if (input && text && fieldName) {
+      var newValue = input.value.trim();
+      
+      // Verwerk de waarde op basis van het veldtype
+      switch(fieldName) {
+        case 'order':
+          invoiceData.order = newValue;
+          text.textContent = newValue;
+          break;
+        case 'description':
+          invoiceData.description = newValue;
+          text.textContent = newValue;
+          break;
+        case 'lessons':
+          invoiceData.lessons = parseInt(newValue) || 0;
+          text.textContent = invoiceData.lessons;
+          break;
+        case 'priceIncl':
+          var priceIncl = parseFloat(newValue) || 0;
+          invoiceData.priceIncl = priceIncl;
+          // Bereken prijs excl BTW
+          invoiceData.priceExcl = priceIncl / 1.21;
+          break;
+        case 'vat':
+          invoiceData.vat = parseInt(newValue) || 21;
+          text.textContent = invoiceData.vat + '%';
+          break;
+        case 'termsCount':
+          invoiceData.termsCount = parseInt(newValue) || 2;
+          text.textContent = invoiceData.termsCount;
+          $('#pvTermsCount').textContent = invoiceData.termsCount;
+          break;
+        case 'bankAccount':
+          invoiceData.bankAccount = newValue;
+          text.textContent = newValue;
+          break;
+        case 'paymentReference':
+          invoiceData.paymentReference = newValue;
+          text.textContent = newValue;
+          break;
+        default:
+          // Voor alle tekstvelden
+          invoiceData[fieldName] = newValue;
+          text.textContent = newValue;
+          break;
+      }
+      
+      // Update totalen en display
+      updateInvoiceDisplay();
+      updateAllEditableTexts();
+      
+      // Sla de bijgewerkte factuurdata op
+      LS.set('invoiceData', invoiceData);
+      
+      // Exit editing mode
+      editable.classList.remove('editing');
+      
+      dlog('Factuurveld bijgewerkt: ' + fieldName);
+    }
+  }
+  
+  function cancelInvoiceEditing(editable) {
+    if (!editable) return;
+    editable.classList.remove('editing');
+  }
+
+  // Rest van de functies blijft exact hetzelfde...
+  function readSearch(){ var top=$('#searchInputTop')? $('#searchInputTop').value.trim().toLowerCase() : ''; var bot=$('#searchInput')? $('#searchInput').value.trim().toLowerCase() : ''; state.q = top || bot; }
+  function getPageSize(){ 
+    var activeSize = $('.page-size.active');
+    if (activeSize) {
+      state.size = parseInt(activeSize.getAttribute('data-size')) || 20;
+    } else {
+      state.size = 20;
+    }
+  }
+  function setPageInfo(total, pages){ 
+    var info=$('#pageInfo'), infoTop=$('#pageInfoTop'); 
+    var text = 'pagina '+state.page+' van '+(pages||1)+', totaal '+total; 
+    if(info) info.textContent=text; 
+    if(infoTop) infoTop.textContent=text; 
+  }
+
+  function baseData(){ return LS.get('leerlingen',[]).slice() }
+  function filteredData(){
+    var arr=baseData();
+    if(!state.q) return arr;
+    var q=state.q;
+    return arr.filter(function(s){
+      var blob = [
+        s.first,s.last,s.email,s.street,s.huisnr,s.postcode,s.city,
+        s.iban,s.ordernr,s.omschrijving,s.incasso,s.termijnen,s.rijlessen,
+        s.bedrag,s.theorie,s.praktijk,s.spoed,s.created,s.t2,s.t3,s.t4,s.t5,s.notes,s.inschrijving
+      ].map(function(x){return String(x||'').toLowerCase()}).join(' ');
+      return blob.indexOf(q)>-1;
+    });
+  }
+
+  // NIEUWE PAGINATIE FUNCTIES
+  function generatePageNumbers() {
+    var totalPages = Math.ceil(filteredData().length / state.size);
+    var currentPage = state.page;
+    var maxVisible = 5;
+    
+    var startPage = Math.max(1, currentPage - Math.floor(maxVisible / 2));
+    var endPage = Math.min(totalPages, startPage + maxVisible - 1);
+    
+    if (endPage - startPage + 1 < maxVisible) {
+      startPage = Math.max(1, endPage - maxVisible + 1);
+    }
+    
+    updatePageNumbersElement($('#pageNumbersTop'), startPage, endPage, totalPages, currentPage);
+    updatePageNumbersElement($('#pageNumbers'), startPage, endPage, totalPages, currentPage);
+  }
+
+  function updatePageNumbersElement(element, startPage, endPage, totalPages, currentPage) {
+    if (!element) return;
+    
+    element.innerHTML = '';
+    
+    if (startPage > 1) {
+      addPageNumber(element, 1, currentPage);
+      if (startPage > 2) {
+        addEllipsis(element);
+      }
+    }
+    
+    for (let i = startPage; i <= endPage; i++) {
+      addPageNumber(element, i, currentPage);
+    }
+    
+    if (endPage < totalPages) {
+      if (endPage < totalPages - 1) {
+        addEllipsis(element);
+      }
+      addPageNumber(element, totalPages, currentPage);
+    }
+  }
+
+  function addPageNumber(container, pageNumber, currentPage) {
+    var pageElement = document.createElement('div');
+    pageElement.className = `page-number ${pageNumber === currentPage ? 'active' : ''}`;
+    pageElement.textContent = pageNumber;
+    pageElement.addEventListener('click', function() {
+      state.page = pageNumber;
+      renderList();
+    });
+    container.appendChild(pageElement);
+  }
+
+  function addEllipsis(container) {
+    var ellipsis = document.createElement('div');
+    ellipsis.className = 'page-ellipsis';
+    ellipsis.textContent = '...';
+    container.appendChild(ellipsis);
+  }
+
+  function updateNavigationButtons() {
+    var totalPages = Math.ceil(filteredData().length / state.size);
+    var isFirstPage = state.page === 1;
+    var isLastPage = state.page === totalPages;
+    
+    var prevButtons = $all('#prevTop, #prev');
+    prevButtons.forEach(function(btn) {
+      btn.disabled = isFirstPage;
+    });
+    
+    var nextButtons = $all('#nextTop, #next');
+    nextButtons.forEach(function(btn) {
+      btn.disabled = isLastPage;
+    });
+  }
+
+  function getStatusIcon(inschrijvingDate) {
+    if (!inschrijvingDate) return '<span class="status-icon status-red" title="Geen datum"></span>';
+    
+    var inschrijving = parseDutchDate(inschrijvingDate);
+    var today = new Date();
+    var monthsDiff = (today.getFullYear() - inschrijving.getFullYear()) * 12 + (today.getMonth() - inschrijving.getMonth());
+    
+    if (monthsDiff <= 2) {
+      return '<span class="status-icon status-green" title="≤ 2 maanden"></span>';
+    } else if (monthsDiff <= 4) {
+      return '<span class="status-icon status-orange" title="3-4 maanden"></span>';
+    } else {
+      return '<span class="status-icon status-red" title="≥ 5 maanden"></span>';
+    }
+  }
+
+  function initInlineEditing() {
+    var body = $('#studentsBody');
+    if (!body) return;
+    
+    body.addEventListener('click', function(e) {
+      var target = e.target;
+      if (target.classList.contains('editable-text')) {
+        startInlineEditing(target);
+      }
+    });
+    
+    body.addEventListener('click', function(e) {
+      var target = e.target;
+      if (target.classList.contains('inline-save-btn')) {
+        saveInlineEdit(target);
+      }
+    });
+    
+    body.addEventListener('keydown', function(e) {
+      if (e.key === 'Enter' && e.target.classList.contains('editable-input')) {
+        saveInlineEdit(e.target.closest('.editable').querySelector('.inline-save-btn'));
+      }
+      if (e.key === 'Escape' && e.target.classList.contains('editable-input')) {
+        cancelInlineEditing(e.target.closest('.editable'));
+      }
+    });
+  }
+  
+  function startInlineEditing(element) {
+    var editable = element.closest('.editable');
+    if (!editable) return;
+    
+    var input = editable.querySelector('.editable-input');
+    var text = editable.querySelector('.editable-text');
+    
+    if (input && text) {
+      input.value = text.textContent || '';
+      editable.classList.add('editing');
+      input.focus();
+      input.select();
+    }
+  }
+  
+  function saveInlineEdit(saveButton) {
+    var editable = saveButton.closest('.editable');
+    if (!editable) return;
+    
+    var input = editable.querySelector('.editable-input');
+    var text = editable.querySelector('.editable-text');
+    var row = editable.closest('tr');
+    var realIndex = parseInt(row.getAttribute('data-index'), 10);
+    
+    if (input && text && !isNaN(realIndex)) {
+      var newValue = input.value.trim();
+      var fieldName = editable.getAttribute('data-field');
+      
+      text.textContent = newValue;
+      
+      var arr = LS.get('leerlingen', []);
+      if (realIndex >= 0 && realIndex < arr.length) {
+        arr[realIndex][fieldName] = newValue;
+        LS.set('leerlingen', arr);
+        
+        var d = LS.get('invoiceDraft', {});
+        if (d.studentIndex === realIndex) {
+          buildPreview();
+          updateInvoiceFromStudent();
+        }
+        
+        dlog('veld bijgewerkt: ' + fieldName + ' = ' + newValue);
+      }
+      
+      editable.classList.remove('editing');
+    }
+  }
+  
+  function cancelInlineEditing(editable) {
+    if (!editable) return;
+    editable.classList.remove('editing');
+  }
+
+  function renderList(){
+    readSearch(); 
+    getPageSize();
+    var body=$('#studentsBody'); 
+    if(!body) return;
+    var arr = filteredData();
+    var total = arr.length;
+    var pages = Math.max(1, Math.ceil(total/state.size));
+    if(state.page>pages) state.page = pages;
+    var start = (state.page-1)*state.size;
+    var view = arr.slice(start, start+state.size);
+
+    var base = baseData();
+    var html=''; 
+    for(var i=0;i<view.length;i++){
+      var s=view[i];
+      var key = buildKey(s); var realIndex = base.findIndex(function(x){ return buildKey(x)===key }); if(realIndex<0) realIndex = 0;
+      
+      // Formatteer Datum Inschrijving naar DD-MM-YYYY
+      var formattedInschrijving = formatDutchDate(s.inschrijving);
+      
+      html += '<tr data-index="'+realIndex+'">'+
+        '<td>'+getStatusIcon(s.inschrijving)+'</td>'+
+        '<td><div class="editable" data-field="first"><span class="editable-text">'+(s.first||'')+'</span><input type="text" class="editable-input" value=""><button class="inline-save-btn">✓</button></div></td>'+
+        '<td><div class="editable" data-field="last"><span class="editable-text">'+(s.last||'')+'</span><input type="text" class="editable-input" value="'+(s.last||'')+'"><button class="inline-save-btn">✓</button></div></td>'+
+        '<td><div class="editable" data-field="email"><span class="editable-text">'+(s.email||'')+'</span><input type="text" class="editable-input" value="'+(s.email||'')+'"><button class="inline-save-btn">✓</button></div></td>'+
+        '<td><div class="editable" data-field="street"><span class="editable-text">'+(s.street||'')+'</span><input type="text" class="editable-input" value="'+(s.street||'')+'"><button class="inline-save-btn">✓</button></div></td>'+
+        '<td><div class="editable" data-field="huisnr"><span class="editable-text">'+(s.huisnr||'')+'</span><input type="text" class="editable-input" value="'+(s.huisnr||'')+'"><button class="inline-save-btn">✓</button></div></td>'+
+        '<td><div class="editable" data-field="postcode"><span class="editable-text">'+(s.postcode||'')+'</span><input type="text" class="editable-input" value="'+(s.postcode||'')+'"><button class="inline-save-btn">✓</button></div></td>'+
+        '<td><div class="editable" data-field="city"><span class="editable-text">'+(s.city||'')+'</span><input type="text" class="editable-input" value="'+(s.city||'')+'"><button class="inline-save-btn">✓</button></div></td>'+
+        '<td><div class="editable" data-field="iban"><span class="editable-text">'+(s.iban||'')+'</span><input type="text" class="editable-input" value="'+(s.iban||'')+'"><button class="inline-save-btn">✓</button></div></td>'+
+        '<td><div class="editable" data-field="ordernr"><span class="editable-text">'+(s.ordernr||'')+'</span><input type="text" class="editable-input" value="'+(s.ordernr||'')+'"><button class="inline-save-btn">✓</button></div></td>'+
+        '<td class="desc"><div class="editable" data-field="omschrijving"><span class="editable-text">'+(s.omschrijving||'')+'</span><input type="text" class="editable-input" value="'+(s.omschrijving||'')+'"><button class="inline-save-btn">✓</button></div></td>'+
+        '<td><div class="editable" data-field="incasso"><span class="editable-text">'+(s.incasso||'')+'</span><input type="text" class="editable-input" value="'+(s.incasso||'')+'"><button class="inline-save-btn">✓</button></div></td>'+
+        '<td><div class="editable" data-field="termijnen"><span class="editable-text">'+(s.termijnen||'')+'</span><input type="text" class="editable-input" value="'+(s.termijnen||'')+'"><button class="inline-save-btn">✓</button></div></td>'+
+        '<td><div class="editable" data-field="rijlessen"><span class="editable-text">'+(s.rijlessen||'')+'</span><input type="text" class="editable-input" value="'+(s.rijlessen||'')+'"><button class="inline-save-btn">✓</button></div></td>'+
+        '<td><div class="editable" data-field="bedrag"><span class="editable-text">'+(s.bedrag?money(s.bedrag):'')+'</span><input type="text" class="editable-input" value="'+(s.bedrag||'')+'"><button class="inline-save-btn">✓</button></div></td>'+
+        '<td><div class="editable" data-field="theorie"><span class="editable-text">'+(s.theorie||'')+'</span><input type="text" class="editable-input" value="'+(s.theorie||'')+'"><button class="inline-save-btn">✓</button></div></td>'+
+        '<td><div class="editable" data-field="praktijk"><span class="editable-text">'+(s.praktijk||'')+'</span><input type="text" class="editable-input" value="'+(s.praktijk||'')+'"><button class="inline-save-btn">✓</button></div></td>'+
+        '<td><div class="editable" data-field="spoed"><span class="editable-text">'+(s.spoed||'')+'</span><input type="text" class="editable-input" value="'+(s.spoed||'')+'"><button class="inline-save-btn">✓</button></div></td>'+
+        '<td><div class="editable" data-field="created"><span class="editable-text">'+(s.created||'')+'</span><input type="text" class="editable-input" value="'+(s.created||'')+'"><button class="inline-save-btn">✓</button></div></td>'+
+        '<td><div class="editable" data-field="t2"><span class="editable-text">'+(s.t2||'')+'</span><input type="text" class="editable-input" value="'+(s.t2||'')+'"><button class="inline-save-btn">✓</button></div></td>'+
+        '<td><div class="editable" data-field="t3"><span class="editable-text">'+(s.t3||'')+'</span><input type="text" class="editable-input" value="'+(s.t3||'')+'"><button class="inline-save-btn">✓</button></div></td>'+
+        '<td><div class="editable" data-field="t4"><span class="editable-text">'+(s.t4||'')+'</span><input type="text" class="editable-input" value="'+(s.t4||'')+'"><button class="inline-save-btn">✓</button></div></td>'+
+        '<td><div class="editable" data-field="t5"><span class="editable-text">'+(s.t5||'')+'</span><input type="text" class="editable-input" value="'+(s.t5||'')+'"><button class="inline-save-btn">✓</button></div></td>'+
+        '<td><div class="editable" data-field="notes"><span class="editable-text">'+(s.notes||'')+'</span><input type="text" class="editable-input" value="'+(s.notes||'')+'"><button class="inline-save-btn">✓</button></div></td>'+
+        '<td><div class="editable" data-field="inschrijving"><span class="editable-text">'+formattedInschrijving+'</span><input type="text" class="editable-input" value="'+formattedInschrijving+'"><button class="inline-save-btn">✓</button></div></td>'+
+        '<td><button type="button" class="btn js-edit">Bewerk</button> <button type="button" class="btn danger js-del">Verwijder</button></td>'+
+      '</tr>';
+    }
+    body.innerHTML = html;
+    setPageInfo(total, pages);
+    generatePageNumbers();
+    updateNavigationButtons();
+    syncFixedScroller();
+  }
+
+  function buildKey(s){ var email=(s.email||'').trim().toLowerCase(); if(email) return 'e:'+s.email.toLowerCase(); return 'n:'+[(s.first||'').trim().toLowerCase(),(s.last||'').trim().toLowerCase(),(s.ordernr||'').trim().toLowerCase()].join('|') }
+
+  function getFormValues(){ 
+    return { 
+      first:$('#m_first').value.trim(),
+      last:$('#m_last').value.trim(),
+      email:$('#m_email').value.trim(),
+      street:$('#m_street').value.trim(),
+      huisnr:$('#m_huisnr').value.trim(),
+      postcode:$('#m_postcode').value.trim(),
+      city:$('#m_city').value.trim(),
+      iban:$('#m_iban').value.trim(),
+      ordernr:$('#m_ordernr').value.trim(),
+      omschrijving:$('#m_omschrijving').value.trim(),
+      inschrijving:$('#m_inschrijving').value.trim(),
+      incasso:$('#m_incasso').value.trim(),
+      rijlessen:Number($('#m_rijlessen').value||0),
+      bedrag:Number($('#m_bedrag').value||0),
+      termijnen:$('#m_termijnen').value.trim(),
+      accept:$('#m_accept').value,
+      theorie:$('#m_theorie').value,
+      praktijk:$('#m_praktijk').value,
+      spoed:$('#m_spoed').value,
+      created:$('#m_created').value,
+      t2:$('#m_t2').value,
+      t3:$('#m_t3').value,
+      t4:$('#m_t4').value,
+      t5:$('#m_t5').value,
+      notes:$('#m_notes').value
+    } 
+  }
+  function setFormValues(s){ 
+    $('#m_first').value=s.first||''; 
+    $('#m_last').value=s.last||''; 
+    $('#m_email').value=s.email||''; 
+    $('#m_street').value=s.street||''; 
+    $('#m_huisnr').value=s.huisnr||''; 
+    $('#m_postcode').value=s.postcode||''; 
+    $('#m_city').value=s.city||''; 
+    $('#m_iban').value=s.iban||''; 
+    $('#m_ordernr').value=s.ordernr||''; 
+    $('#m_omschrijving').value=s.omschrijving||''; 
+    $('#m_inschrijving').value=s.inschrijving||''; 
+    $('#m_incasso').value=s.incasso||''; 
+    $('#m_rijlessen').value=s.rijlessen||''; 
+    $('#m_bedrag').value=s.bedrag||''; 
+    $('#m_termijnen').value=s.termijnen||''; 
+    $('#m_accept').value=s.accept||'Ja'; 
+    $('#m_theorie').value=s.theorie||'Nee'; 
+    $('#m_praktijk').value=s.praktijk||'Nee'; 
+    $('#m_spoed').value=s.spoed||'Nee'; 
+    $('#m_created').value=s.created||''; 
+    $('#m_t2').value=s.t2||''; 
+    $('#m_t3').value=s.t3||''; 
+    $('#m_t4').value=s.t4||''; 
+    $('#m_t5').value=s.t5||''; 
+    $('#m_notes').value=s.notes||''; 
+  }
+
+  var editingIndex=null;
+  function openModal(){ $('#studentModal').classList.add('show') }
+  function closeModal(){ $('#studentModal').classList.remove('show') }
+  function openAdd(){ editingIndex=null; $('#modalTitle').textContent='Nieuwe leerling'; setFormValues({}); openModal(); dlog('modal open voor nieuwe leerling') }
+  function openEdit(realIndex){ var arr=LS.get('leerlingen',[]); if(realIndex<0||realIndex>=arr.length){ dlog('edit index ongeldig: '+realIndex); return } editingIndex=realIndex; $('#modalTitle').textContent='Leerling bewerken'; setFormValues(arr[realIndex]); openModal(); dlog('modal bewerken rij '+realIndex) }
+  function delStudent(realIndex){ if(!confirm('Verwijderen, zeker')) return; var arr=LS.get('leerlingen',[]); arr.splice(realIndex,1); LS.set('leerlingen',arr); renderList(); fillStudentsSelect(); buildPreview(); dlog('verwijderd rij '+realIndex) }
+
+  function saveStudent(){ 
+    var s=getFormValues(); 
+    if(!s.first||!s.last){ alert('Voornaam en achternaam verplicht'); return } 
+    var arr=LS.get('leerlingen',[]);
+    var key=buildKey(s);
+    if(editingIndex==null){
+      var idx=arr.findIndex(function(x){ return buildKey(x)===key });
+      if(idx>-1){
+        if(confirm('Bestaat al, bijwerken')){
+          var merged = arr[idx];
+          for(var k in s){ if(String(s[k]||'').trim()!=='') merged[k]=s[k] }
+          arr[idx]=merged;
+        }else{
+          return
+        }
+      }else{
+        arr.push(s);
+      }
+    }else{
+      arr[editingIndex]=s;
+    }
+    LS.set('leerlingen',arr); renderList(); fillStudentsSelect(); closeModal(); buildPreview(); dlog('leerling opgeslagen')
+  }
+
+  function parseCSVAuto(text){
+    text=text.replace(/\r\n/g,'\n').replace(/\r/g,'\n');
+    function parseWith(delimiter){
+      var rows=[], i=0, field='', row=[], inQuotes=false;
+      while(i<text.length){
+        var ch=text[i];
+        if(ch=='"'){ if(inQuotes && text[i+1]=='"'){ field+='"'; i+=2; continue } inQuotes=!inQuotes; i++; continue }
+        if(!inQuotes && (ch===delimiter || ch=='\n')){ row.push(field); field=''; if(ch=='\n'){ rows.push(row); row=[] } i++; continue }
+        field+=ch; i++
+      }
+      row.push(field); rows.push(row);
+      return rows.filter(function(r){ return r.some(function(c){ return String(c).trim()!=='' }) })
+    }
+    var rowsComma = parseWith(',');
+    var rowsSemi = parseWith(';');
+    return (rowsSemi[0] && rowsSemi[0].length > rowsComma[0].length) ? rowsSemi : rowsComma;
+  }
+
+  function importByHeaders(rows){
+    var hdr = rows[0].map(function(x){return String(x).trim()});
+    function idx(name){ return hdr.indexOf(name) }
+    var I = {
+      Voornaam: idx('Voornaam'),
+      Achternaam: idx('Achternaam'),
+      Email: idx('Email'),
+      Straat: idx('Straat'),
+      Huisnummer: idx('Huisnummer'),
+      Postcode: idx('Postcode'),
+      Woonplaats: idx('Woonplaats'),
+      Iban: idx('Iban'),
+      Ordernummer: idx('Ordernummer'),
+      Opmerkingen: idx('Opmerkingen'),
+      Incasso: idx('Incasso'),
+      Date: idx('Date')
+    };
+    var required = ['Voornaam','Achternaam','Email','Straat','Huisnummer','Postcode','Woonplaats','Iban','Ordernummer','Opmerkingen','Incasso'];
+    for(var rName of required){ if(I[rName]===-1){ return {error:'Kolom ontbreekt, '+rName} } }
+    var current=LS.get('leerlingen',[]), added=0, updated=0, total=0;
+    for(var r=1;r<rows.length;r++){
+      var row = rows[r];
+      function val(i){ return (i>-1 && i<row.length && row[i]!=null)? String(row[i]).trim() : '' }
+      var s={
+        first: val(I.Voornaam),
+        last: val(I.Achternaam),
+        email: val(I.Email),
+        street: val(I.Straat),
+        huisnr: val(I.Huisnummer),
+        postcode: val(I.Postcode),
+        city: val(I.Woonplaats),
+        iban: val(I.Iban),
+        ordernr: val(I.Ordernummer),
+        omschrijving: val(I.Opmerkingen),
+        incasso: val(I.Incasso),
+        inschrijving: val(I.Date)
+      };
+      if(!s.first && !s.last && !s.email) continue;
+      total++;
+      var key = (s.email||'').toLowerCase()? 'e:'+s.email.toLowerCase() : 'n:'+s.first.toLowerCase()+'|'+s.last.toLowerCase()+'|'+(s.ordernr||'').toLowerCase();
+      var i = current.findIndex(function(st){ var e=(st.email||'').toLowerCase(); var k = e? 'e:'+e : 'n:'+String(st.first||'').toLowerCase()+'|'+String(st.last||'').toLowerCase()+'|'+String(st.ordernr||'').toLowerCase(); return k===key });
+      if(i===-1){ current.push(s); added++ } else { var old=current[i]; for(var k2 in s){ if(String(s[k2]||'').trim()!=='') old[k2]=s[k2] } current[i]=old; updated++ }
+    }
+    LS.set('leerlingen',current);
+    return {added:added, updated:updated, total:total}
+  }
+
+  function onImport(){
+    var f=$('#csvFile').files[0]; if(!f){ alert('Kies een CSV'); return }
+    f.text().then(function(text){
+      var rows=parseCSVAuto(text);
+      if(!rows.length){ alert('Leeg bestand'); return }
+      var res = importByHeaders(rows);
+      if(res.error){ alert(res.error); return }
+      state.page=1;
+      renderList(); fillStudentsSelect(); buildPreview(); alert('Import, '+res.total+' rijen, toegevoegd, '+res.added+', bijgewerkt, '+res.updated)
+    })
+  }
+
+  function onExport(){
+    var data=LS.get('leerlingen',[]);
+    var headers=['Id','Date','Status','Voornaam','Achternaam','Email','Straat','Huisnummer','Postcode','Woonplaats','Iban','Ordernummer','Opmerkingen','Voorwaarden Accepteren','Incasso'];
+    var rows=data.map(function(s){ return ['', s.inschrijving||'', '', s.first||'',s.last||'',s.email||'',s.street||'',s.huisnr||'',s.postcode||'',s.city||'',s.iban||'',s.ordernr||'',s.omschrijving||'','',s.incasso||''] });
+    var csv=[headers].concat(rows).map(function(r){ return r.map(function(v){ var str=String(v==null? '':v); return (str.indexOf('"')>-1||str.indexOf(',')>-1||str.indexOf(';')>-1||str.indexOf('\n')>-1)?'"'+str.replace(/"/g,'""')+'"':str }).join(',') }).join('\n');
+    var blob=new Blob([csv],{type:'text/csv;charset=utf-8'}); var url=URL.createObjectURL(blob); var a=document.createElement('a'); a.href=url; a.download='leerlingen_export_format.csv'; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+  }
+
+  function syncFixedScroller(){
+    var wrap = document.getElementById('tableWrap');
+    var sb = document.getElementById('scrollFixed');
+    var inner = document.getElementById('scrollFixedInner');
+    if(!wrap || !sb || !inner) return;
+    
+    var tableWidth = wrap.scrollWidth;
+    inner.style.width = tableWidth + 'px';
+    
+    sb.scrollLeft = wrap.scrollLeft;
+    
+    sb.onscroll = function(){ 
+      wrap.scrollLeft = sb.scrollLeft; 
+    };
+    
+    wrap.onscroll = function(){ 
+      sb.scrollLeft = wrap.scrollLeft; 
+    };
+    
+    setTimeout(function() {
+      sb.scrollLeft = wrap.scrollLeft;
+      inner.style.width = wrap.scrollWidth + 'px';
+    }, 100);
+  }
+  
+  window.addEventListener('resize', syncFixedScroller);
+
+  function init(){
+    bindTabs();
+    loadCo();
+    fillStudentsSelect();
+    loadDraft();
+    buildPreview();
+    renderList();
+    initInlineEditing();
+    initStudentSearch();
+    initInvoiceEditing();
+    initPdfDownload();
+    initLogoUpload();
+    initPdfNameCopy();
+    initEmailFunctionality();
+    initIncassoOverview();
+    refreshLeerlingenOverzicht();
+    updatePdfNameDisplay();
+
+    var sel = $('#selStudent'); if(sel) sel.addEventListener('change', changeSel);
+    var sd = $('#saveDraft'); if(sd) sd.addEventListener('click', saveDraft);
+    var pb = $('#printBtn'); if(pb) pb.addEventListener('click', function(){ window.print() });
+    var sc = $('#saveCo'); if(sc) sc.addEventListener('click', saveCo);
+    var oa = $('#openAdd'); if(oa) oa.addEventListener('click', openAdd);
+    var cm = $('#closeModal'); if(cm) cm.addEventListener('click', closeModal);
+    var ss = $('#saveStudent'); if(ss) ss.addEventListener('click', saveStudent);
+    var im = $('#importBtn'); if(im) im.addEventListener('click', onImport);
+    var ex = $('#exportBtn'); if(ex) ex.addEventListener('click', onExport);
+
+    var body = $('#studentsBody'); 
+    if(body){
+      body.addEventListener('click', function(e){
+        var t=e.target;
+        if(t.classList.contains('js-edit')){ var tr=t.closest('tr'); var idx=parseInt(tr.getAttribute('data-index'),10); openEdit(idx) }
+        if(t.classList.contains('js-del')){ var tr2=t.closest('tr'); var idx2=parseInt(tr2.getAttribute('data-index'),10); delStudent(idx2) }
+      });
+    }
+
+    var sTop = $('#searchInputTop'); if(sTop){ sTop.addEventListener('input', function(){ state.page=1; renderList() }) }
+    var sBottom = $('#searchInput'); if(sBottom){ sBottom.addEventListener('input', function(){ state.page=1; renderList() }) }
+    
+    var prv = $('#prev'); if(prv) prv.addEventListener('click', function(){ if(state.page>1){ state.page--; renderList() } });
+    var nxt = $('#next'); if(nxt) nxt.addEventListener('click', function(){ state.page++; renderList() });
+    var prvT = $('#prevTop'); if(prvT) prvT.addEventListener('click', function(){ if(state.page>1){ state.page--; renderList() } });
+    var nxtT = $('#nextTop'); if(nxtT) nxtT.addEventListener('click', function(){ state.page++; renderList() });
+    
+    var pageSizes = $all('.page-size');
+    pageSizes.forEach(function(button) {
+      button.addEventListener('click', function() {
+        pageSizes.forEach(function(btn) { btn.classList.remove('active'); });
+        this.classList.add('active');
+        state.size = parseInt(this.getAttribute('data-size')) || 20;
+        state.page = 1;
+        renderList();
+      });
+    });
+
+    if($('#invoiceDate') && !$('#invoiceDate').value) $('#invoiceDate').value=todayISO();
+    if($('#dueDate') && !$('#dueDate').value) $('#dueDate').value=todayISO(14);
+    syncFixedScroller();
+    dlog('init gereed')
+  }
+
+  if(document.readyState === 'loading'){ document.addEventListener('DOMContentLoaded', init) } else { init() }
+})();
+</script>
+</body>
+</html>
